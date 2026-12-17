@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+*.npz
+*.mp4
+*.pt
+*.safetensors
+rollouts/
