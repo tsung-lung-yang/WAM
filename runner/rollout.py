@@ -253,11 +253,16 @@ def main():
             torch.cuda.reset_peak_memory_stats()
             rec = dict(value=[], actions=[], action_pair_var=[], pred_latent=[], obs_latent=[], features=[],
                        query_time=[], query_t=[], eef_pos=[], gripper_qpos=[], gripper_cmd=[], obj_pos=[])
-            obj_names, frames, success, error = [], [], False, None
+            obj_names, frames, success, error, camera_applied, warned = [], [], False, None, False, set()
             try:
                 env.reset()
                 obs = env.set_init_state(init_states[int(row["init_state_id"])])
-                cam_base = apply_camera_shift(env, cam_base, camera_delta(env_seed, cam_shift))
+                try:
+                    cam_base = apply_camera_shift(env, cam_base, camera_delta(env_seed, cam_shift))
+                    camera_applied = True
+                except Exception as e:
+                    camera_applied = False
+                    print(f"[runner] WARNING camera shift not applied: {e}")
                 queue, t = deque(maxlen=cfg.num_open_loop_steps), 0
                 while t < max_steps + NUM_STEPS_WAIT:
                     set_seed_everywhere(0)
@@ -283,10 +288,15 @@ def main():
                         actions = np.asarray(ret["actions"], dtype=np.float32)
                         rec["actions"].append(actions)
                         rec["value"].append(float(ret["value_prediction"]))
-                        gen = ret["generated_latent"][0].float()
-                        clean = ret["orig_clean_latent_frames"][0].float()
-                        rec["pred_latent"].append(gen[:, [FUT_WRIST, FUT_PRIMARY]].cpu().numpy().astype(np.float16))
-                        rec["obs_latent"].append(clean[:, [CUR_WRIST, CUR_PRIMARY]].cpu().numpy().astype(np.float16))
+                        try:
+                            gen = ret["generated_latent"][0].float()
+                            clean = ret["orig_clean_latent_frames"][0].float()
+                            rec["pred_latent"].append(gen[:, [FUT_WRIST, FUT_PRIMARY]].cpu().numpy().astype(np.float16))
+                            rec["obs_latent"].append(clean[:, [CUR_WRIST, CUR_PRIMARY]].cpu().numpy().astype(np.float16))
+                        except Exception as e:
+                            if "latent" not in warned:
+                                warned.add("latent")
+                                print(f"[runner] WARNING latents not recorded: {e}")
                         rec["features"].append(hook.last)
                         if not args.no_extra_sample:
                             ret2 = get_action(cfg, model, dataset_stats, observation, task_description,
@@ -297,12 +307,17 @@ def main():
                             rec["action_pair_var"].append(float(np.mean((actions - a2) ** 2) / 2.0))
                         queue.extend(ret["actions"])
                     action = queue.popleft()
-                    names, pos = object_positions(obs)
-                    obj_names = names
-                    rec["obj_pos"].append(pos)
-                    rec["eef_pos"].append(np.asarray(obs["robot0_eef_pos"], dtype=np.float32))
-                    rec["gripper_qpos"].append(np.asarray(obs["robot0_gripper_qpos"], dtype=np.float32))
                     rec["gripper_cmd"].append(float(np.asarray(action)[-1]))
+                    try:
+                        names, pos = object_positions(obs)
+                        obj_names = names
+                        rec["obj_pos"].append(pos)
+                        rec["eef_pos"].append(np.asarray(obs["robot0_eef_pos"], dtype=np.float32))
+                        rec["gripper_qpos"].append(np.asarray(obs["robot0_gripper_qpos"], dtype=np.float32))
+                    except Exception as e:
+                        if "state" not in warned:
+                            warned.add("state")
+                            print(f"[runner] WARNING per-step state not recorded: {e}")
                     obs, _, done, _ = env.step(np.asarray(action).tolist())
                     if done:
                         success = True
@@ -314,22 +329,31 @@ def main():
 
             n_chunks = len(rec["value"])
             feats = [f for f in rec["features"] if f is not None]
+            def arr(xs, dtype):
+                try:
+                    return np.asarray(xs, dtype)
+                except Exception:
+                    return np.zeros((0,), dtype)
+
             arrays = dict(
                 value=np.asarray(rec["value"], np.float32),
-                actions=np.asarray(rec["actions"], np.float32),
+                actions=arr(rec["actions"], np.float32),
                 action_pair_var=np.asarray(rec["action_pair_var"], np.float32),
-                pred_latent=np.asarray(rec["pred_latent"], np.float16),
-                obs_latent=np.asarray(rec["obs_latent"], np.float16),
+                pred_latent=arr(rec["pred_latent"], np.float16),
+                obs_latent=arr(rec["obs_latent"], np.float16),
                 features=np.asarray(feats, np.float32) if len(feats) == n_chunks and n_chunks else np.zeros((0,), np.float32),
                 query_time=np.asarray(rec["query_time"], np.float32),
                 query_t=np.asarray(rec["query_t"], np.int32),
-                eef_pos=np.asarray(rec["eef_pos"], np.float32),
-                gripper_qpos=np.asarray(rec["gripper_qpos"], np.float32),
+                eef_pos=arr(rec["eef_pos"], np.float32),
+                gripper_qpos=arr(rec["gripper_qpos"], np.float32),
                 gripper_cmd=np.asarray(rec["gripper_cmd"], np.float32),
-                obj_pos=np.asarray(rec["obj_pos"], np.float32),
+                obj_pos=arr(rec["obj_pos"], np.float32),
                 obj_names=np.asarray(obj_names),
             )
-            np.savez_compressed(out / "arrays" / f"{rid}__{args.setting}.npz", **arrays)
+            try:
+                np.savez_compressed(out / "arrays" / f"{rid}__{args.setting}.npz", **arrays)
+            except Exception as e:
+                print(f"[runner] WARNING arrays not saved for {rid}: {e}")
             if frames and not args.no_video:
                 try:
                     imageio.mimwrite(out / "videos" / f"{rid}__{args.setting}.mp4", frames, fps=2)
@@ -338,7 +362,7 @@ def main():
 
             # imagined-vs-real distance: prediction made at chunk c against the observation at chunk c+1
             md = []
-            for c in range(n_chunks - 1):
+            for c in range(n_chunks - 1 if len(rec["pred_latent"]) == n_chunks == len(rec["obs_latent"]) else 0):
                 d = arrays["pred_latent"][c].astype(np.float32) - arrays["obs_latent"][c + 1].astype(np.float32)
                 md.append(float(np.sqrt(np.mean(d ** 2))))
             line = dict(
@@ -352,7 +376,7 @@ def main():
                 latency_s_per_query=float(np.mean(rec["query_time"])) if rec["query_time"] else None,
                 episode_seconds=round(time.time() - ep_t0, 1),
                 peak_mem_gib=round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
-                camera_shift=cam_shift, noise_std=noise_std, steps=steps,
+                camera_shift=cam_shift, camera_applied=bool(camera_applied), noise_std=noise_std, steps=steps,
                 quant_bits=run_cfg["quant_bits"], goal=goal_info(env),
                 git_commit=commit, config_sha256=cfg_hash, finished_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             )
