@@ -8,12 +8,22 @@
 - [x] rollout 清單與切分 `prereg/manifest.csv`（300 列，fit 150 / eval 150）
 - [x] 與模型無關的分析程式與單元測試（合成資料上能分辨「平移」與「排序破壞」）
 - [x] 四篇必讀論文檢查，紀錄在 `docs/literature_day1.md`（三篇讀到全文或大部分內文，Rank-Preserving 只有摘要）
-- [ ] 在 12 GB GPU 上安裝 Cosmos Policy 並跑通一個 LIBERO 回合 —— 這個工作環境沒有 GPU，需在作者的機器上執行 `scripts/day1_gpu_check.sh`
+- [x] 在 12 GB GPU 上安裝 Cosmos Policy 並跑通 LIBERO-10（10 個回合，每任務 1 個）；安裝步驟見 `docs/setup_wsl.md`
 - [ ] 登記檔鎖定（打 `prereg-v1` tag）—— 等作者確認
 
 ## 2. 關鍵數字
 
-尚無實驗數字。
+第 1 天實測（官方 A0 設定，無擾動，seed 195，RTX 4080 Laptop 12 GB，WSL2）：
+
+| 項目 | 數值 |
+|---|---|
+| 成功率 | 10 / 10（每任務 1 個回合，僅作為能否執行的檢查，不是成功率估計） |
+| 每次模型推論（5 步去噪，含動作、未來狀態、價值） | 平均 2.05 秒，最大 3.72 秒，共 322 次 |
+| 每個回合（全部為成功回合） | 平均 67.9 秒，範圍 39–113 秒；10 個回合共 11 分 19 秒 |
+| GPU 記憶體 | 第一個回合開始時 7433 MiB（含桌面約 1.8 GB）；峰值未記錄 |
+| 價值頭輸出 | 範圍 0.02–1.00；第一個回合中隨進度由 0.06 單調上升到 1.00 |
+
+失敗回合會跑滿 520 步（約 33 次推論），預估每個約 130–140 秒（推估，未實測）。
 
 ## 3. 停損狀態
 
@@ -28,7 +38,7 @@
 
 對計畫書的更正：Rank-Preserving 是 workshop poster，計畫書第 2 節與 Sources 寫成「NeurIPS 2026」，引用時要改。
 
-**「Cosmos Policy 跑不動或沒有可用 checkpoint」：未判定。**
+**「Cosmos Policy 跑不動或沒有可用 checkpoint」：未觸發。** 12 GB 上可執行，checkpoint 公開且回傳價值與未來狀態預測。
 已確認 `nvidia/Cosmos-Policy-LIBERO-Predict2-2B` 公開，輸出動作、未來狀態與價值。
 但模型卡註明 base policy checkpoint 的未來狀態與價值預測主要供視覺化與解讀，planning 另有獨立 checkpoint——
 M-V、M-D 在起點可能偏弱，由第 3 天停損（AUROC < 0.65）判定。授權為 NVIDIA 非商用授權。
