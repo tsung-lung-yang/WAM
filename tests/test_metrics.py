@@ -104,3 +104,26 @@ def test_analyze_detects_shift_vs_scramble():
     assert not r["signals"]["M-D"]["P2"]
     rep = analyze.analyze(_synthetic(shift=0.0, scramble=True, seed=1), n_boot=300)
     assert rep["settings"]["A1"]["signals"]["M-V"]["P2b"]
+
+
+def test_runner_pure_functions():
+    sys.path.insert(0, str(ROOT / "runner"))
+    import rollout as R
+    row_c, row_n = {"perturbation": "camera"}, {"perturbation": "sensor_noise"}
+    assert R.perturbation_for(row_c, 0.1, 40) == (0.1, 0.0)
+    assert R.perturbation_for(row_n, 0.1, 40) == (0.0, 40)
+    d = R.camera_delta(123, 0.1)
+    assert abs(np.linalg.norm(d) - 0.1) < 1e-9 and np.allclose(d, R.camera_delta(123, 0.1))
+    img = np.full((8, 8, 3), 128, np.uint8)
+    assert R.add_noise(img, 0, 1, 2, 0) is not None and (R.add_noise(img, 0, 1, 2, 0) == img).all()
+    a, b = R.add_noise(img, 20, 1, 2, 0), R.add_noise(img, 20, 1, 2, 0)
+    assert (a == b).all() and (a != img).any() and (a != R.add_noise(img, 20, 1, 3, 0)).any()
+    try:
+        import torch
+    except ImportError:
+        return
+    net = torch.nn.Sequential(torch.nn.Linear(16, 16), torch.nn.LayerNorm(16))
+    w0 = net[0].weight.detach().clone()
+    n, _ = R.fake_quantize_weights_(net, 4)
+    assert n == 1 and len(torch.unique(net[0].weight[0])) <= 16
+    assert 0 < (net[0].weight - w0).abs().max() < w0.abs().max()

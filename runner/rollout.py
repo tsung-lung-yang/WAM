@@ -1,0 +1,374 @@
+"""Run manifest rollouts for one inference setting and record everything needed offline.
+
+Run from inside the cosmos-policy checkout so its environment is used:
+
+    cd ~/wam-accel-work/cosmos-policy
+    HF_HUB_DISABLE_XET=1 MUJOCO_GL=egl uv run --extra cu128 --group libero --python 3.10 \
+        python /mnt/c/Users/Michael/WAM/runner/rollout.py --setting A0 --limit 2
+
+Settings
+    A0  official defaults (5 denoising steps)
+    A1  reduced denoising steps (default 1)
+    A2  simulated weight quantization of the DiT (default 8-bit), 5 steps
+    A3  A1 + A2
+
+Outputs in --out (default ~/wam-accel-work/runs/<tag>/):
+    rollouts.jsonl                 one line per finished rollout (resume key: rollout_id + setting)
+    arrays/<id>__<setting>.npz     per-chunk and per-step arrays
+    videos/<id>__<setting>.mp4     third-person video (as seen by the policy, incl. perturbation)
+"""
+import argparse
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+import traceback
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parent.parent
+HF = "nvidia/Cosmos-Policy-LIBERO-Predict2-2B"
+DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1}
+QUANTIZED = {"A2", "A3"}
+NUM_STEPS_WAIT = 10
+# latent sequence: 0 blank, 1 proprio, 2 wrist, 3 primary, 4 action, 5 fut proprio, 6 fut wrist, 7 fut primary, 8 value
+CUR_WRIST, CUR_PRIMARY, FUT_WRIST, FUT_PRIMARY = 2, 3, 6, 7
+
+
+def parse_args():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--setting", required=True, choices=list(DEFAULT_STEPS))
+    ap.add_argument("--manifest", default=str(REPO / "prereg" / "manifest.csv"))
+    ap.add_argument("--tag", default="dev", help="run name; outputs go to <out-root>/<tag>")
+    ap.add_argument("--out-root", default=os.path.expanduser("~/wam-accel-work/runs"))
+    ap.add_argument("--steps", type=int, default=None, help="denoising steps (default by setting)")
+    ap.add_argument("--quant-bits", type=int, default=8)
+    ap.add_argument("--camera-shift", type=float, default=0.0, help="agentview camera shift in metres")
+    ap.add_argument("--noise-std", type=float, default=0.0, help="image Gaussian noise std on 0-255 scale")
+    ap.add_argument("--limit", type=int, default=None, help="run at most N not-yet-done rollouts")
+    ap.add_argument("--stride", type=int, default=1, help="take every k-th manifest row (spreads tasks)")
+    ap.add_argument("--split", default=None, choices=["fit", "eval"])
+    ap.add_argument("--no-extra-sample", action="store_true", help="skip the second action sample (M-A)")
+    ap.add_argument("--no-video", action="store_true")
+    return ap.parse_args()
+
+
+def git_commit():
+    try:
+        return subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def perturbation_for(row, camera_shift, noise_std):
+    """Each manifest row carries one perturbation type; the other one is off."""
+    kind = row["perturbation"]
+    return (camera_shift if kind == "camera" else 0.0, noise_std if kind == "sensor_noise" else 0.0)
+
+
+def camera_delta(env_seed, magnitude):
+    v = np.random.default_rng(int(env_seed)).normal(size=3)
+    return magnitude * v / np.linalg.norm(v)
+
+
+def add_noise(img, std, env_seed, t, cam):
+    if std <= 0:
+        return np.ascontiguousarray(img)
+    rng = np.random.default_rng([int(env_seed), int(t), cam])
+    out = img.astype(np.float32) + rng.normal(0.0, std, size=img.shape).astype(np.float32)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def fake_quantize_weights_(net, bits):
+    """Simulated post-training quantization: symmetric per-output-channel uniform
+    quantization of every 2-D weight matrix in the DiT, written back in place."""
+    import torch
+
+    qmax = 2 ** (bits - 1) - 1
+    n_layers, n_params = 0, 0
+    with torch.no_grad():
+        for _, m in net.named_modules():
+            w = getattr(m, "weight", None)
+            if isinstance(w, torch.nn.Parameter) and w.dim() == 2:
+                wf = w.data.float()
+                scale = wf.abs().amax(dim=1, keepdim=True).clamp_min(1e-8) / qmax
+                w.data.copy_((torch.round(wf / scale).clamp(-qmax - 1, qmax) * scale).to(w.dtype))
+                n_layers += 1
+                n_params += w.numel()
+    return n_layers, n_params
+
+
+class FeatureHook:
+    """Mean-pooled output of the middle DiT block at the last denoising step of the main query."""
+
+    def __init__(self, model):
+        self.enabled, self.last, self.handle, self.where = False, None, None, None
+        blocks = getattr(getattr(model, "net", None), "blocks", None)
+        try:
+            if blocks is not None and len(blocks) > 0:
+                idx = len(blocks) // 2
+                block = blocks[str(idx)] if hasattr(blocks, "keys") else blocks[idx]
+                self.handle = block.register_forward_hook(self._hook)
+                self.where = f"net.blocks[{idx}] of {len(blocks)}"
+        except Exception as e:  # features are optional; never break a rollout for them
+            print(f"[runner] feature hook not installed: {e}")
+
+    def _hook(self, module, inputs, output):
+        if not self.enabled:
+            return
+        try:
+            out = output[0] if isinstance(output, (tuple, list)) else output
+            x = out.detach().float()
+            self.last = x.mean(dim=tuple(range(1, x.dim() - 1)))[0].cpu().numpy() if x.dim() > 2 else x[0].cpu().numpy()
+        except Exception:
+            self.last = None
+
+
+def get_sim(env):
+    inner = getattr(env, "env", env)
+    return inner.sim
+
+
+def apply_camera_shift(env, base_pos, delta):
+    sim = get_sim(env)
+    cam_id = sim.model.camera_name2id("agentview")
+    if base_pos is None:
+        base_pos = sim.model.cam_pos[cam_id].copy()
+    sim.model.cam_pos[cam_id] = base_pos + delta
+    sim.forward()
+    return base_pos
+
+
+def object_positions(obs):
+    names = sorted(k for k in obs if k.endswith("_pos") and not k.startswith("robot0"))
+    return names, np.stack([np.asarray(obs[k], dtype=np.float32) for k in names]) if names else np.zeros((0, 3), np.float32)
+
+
+def goal_info(env):
+    """Best-effort goal description and per-predicate truth values from the LIBERO env."""
+    info = {}
+    inner = getattr(env, "env", env)
+    try:
+        goal = inner.parsed_problem["goal_state"]
+        info["goal_state"] = [list(map(str, g)) for g in goal]
+        info["goal_satisfied"] = [bool(inner._eval_predicate(g)) for g in goal]
+    except Exception as e:
+        info["goal_error"] = str(e)
+    try:
+        info["obj_of_interest"] = list(map(str, inner.obj_of_interest))
+    except Exception:
+        pass
+    return info
+
+
+def main():
+    args = parse_args()
+    steps = args.steps if args.steps is not None else DEFAULT_STEPS[args.setting]
+    out = Path(args.out_root) / args.tag
+    (out / "arrays").mkdir(parents=True, exist_ok=True)
+    (out / "videos").mkdir(parents=True, exist_ok=True)
+    jsonl = out / "rollouts.jsonl"
+
+    done = set()
+    if jsonl.exists():
+        for line in jsonl.read_text().splitlines():
+            if line.strip():
+                r = json.loads(line)
+                done.add((r["rollout_id"], r["setting"]))
+
+    rows = list(csv.DictReader(open(args.manifest)))[:: args.stride]
+    if args.split:
+        rows = [r for r in rows if r["split"] == args.split]
+    todo = [r for r in rows if (r["rollout_id"], args.setting) not in done]
+    if args.limit is not None:
+        todo = todo[: args.limit]
+    print(f"[runner] setting={args.setting} steps={steps} todo={len(todo)} already_done={len(done)} out={out}")
+    if not todo:
+        return
+
+    run_cfg = dict(setting=args.setting, steps=steps, quant_bits=args.quant_bits if args.setting in QUANTIZED else None,
+                   camera_shift=args.camera_shift, noise_std=args.noise_std,
+                   extra_sample=not args.no_extra_sample, checkpoint=HF)
+    cfg_hash = hashlib.sha256(json.dumps(run_cfg, sort_keys=True).encode()).hexdigest()[:16]
+    commit = git_commit()
+
+    # Heavy imports only after argument handling
+    os.environ["DETERMINISTIC"] = "True"
+    import imageio
+    import torch
+    from libero.libero import benchmark
+
+    from cosmos_policy.experiments.robot.cosmos_utils import (
+        get_action, get_model, init_t5_text_embeddings_cache, load_dataset_stats)
+    from cosmos_policy.experiments.robot.libero.libero_utils import (
+        get_libero_dummy_action, get_libero_env, get_libero_image, get_libero_wrist_image)
+    from cosmos_policy.experiments.robot.libero.run_libero_eval import TASK_MAX_STEPS, PolicyEvalConfig
+    from cosmos_policy.utils.utils import set_seed_everywhere
+
+    cfg = PolicyEvalConfig(
+        config="cosmos_predict2_2b_480p_libero__inference_only", ckpt_path=HF,
+        config_file="cosmos_policy/config/config.py", use_wrist_image=True, use_proprio=True,
+        normalize_proprio=True, unnormalize_actions=True,
+        dataset_stats_path=f"{HF}/libero_dataset_statistics.json",
+        t5_text_embeddings_path=f"{HF}/libero_t5_embeddings.pkl",
+        trained_with_image_aug=True, chunk_size=16, num_open_loop_steps=16, task_suite_name="libero_10",
+        randomize_seed=False, data_collection=False, available_gpus="0", seed=195,
+        use_variance_scale=False, deterministic=True, ar_future_prediction=False, ar_value_prediction=False,
+        use_jpeg_compression=True, flip_images=True, num_denoising_steps_action=steps,
+        num_denoising_steps_future_state=1, num_denoising_steps_value=1)
+    set_seed_everywhere(cfg.seed)
+    init_t5_text_embeddings_cache(cfg.t5_text_embeddings_path)
+    dataset_stats = load_dataset_stats(cfg.dataset_stats_path)
+    model, _ = get_model(cfg)
+
+    if args.setting in QUANTIZED:
+        n_layers, n_params = fake_quantize_weights_(model.net, args.quant_bits)
+        print(f"[runner] quantized {n_layers} weight matrices ({n_params / 1e6:.1f} M params) to {args.quant_bits} bits")
+        run_cfg["quantized_layers"], run_cfg["quantized_params"] = n_layers, n_params
+    hook = FeatureHook(model)
+    print(f"[runner] feature hook: {hook.where}")
+
+    suite = benchmark.get_benchmark_dict()["libero_10"]()
+    max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
+    by_task = {}
+    for r in todo:
+        by_task.setdefault(int(r["task_id"]), []).append(r)
+
+    n_done, n_succ, t_start = 0, 0, time.time()
+    for task_id, task_rows in sorted(by_task.items()):
+        task = suite.get_task(task_id)
+        init_states = suite.get_task_init_states(task_id)
+        env, task_description = get_libero_env(task, cfg.model_family, resolution=cfg.env_img_res)
+        cam_base = None
+        for row in task_rows:
+            rid = row["rollout_id"]
+            env_seed, noise_seed = int(row["env_seed"]), int(row["noise_seed"]) % (2 ** 31)
+            cam_shift, noise_std = perturbation_for(row, args.camera_shift, args.noise_std)
+            ep_t0 = time.time()
+            torch.cuda.reset_peak_memory_stats()
+            rec = dict(value=[], actions=[], action_pair_var=[], pred_latent=[], obs_latent=[], features=[],
+                       query_time=[], query_t=[], eef_pos=[], gripper_qpos=[], gripper_cmd=[], obj_pos=[])
+            obj_names, frames, success, error = [], [], False, None
+            try:
+                env.reset()
+                obs = env.set_init_state(init_states[int(row["init_state_id"])])
+                cam_base = apply_camera_shift(env, cam_base, camera_delta(env_seed, cam_shift))
+                queue, t = deque(maxlen=cfg.num_open_loop_steps), 0
+                while t < max_steps + NUM_STEPS_WAIT:
+                    set_seed_everywhere(0)
+                    if t < NUM_STEPS_WAIT:
+                        obs, _, _, _ = env.step(get_libero_dummy_action(cfg.model_family))
+                        t += 1
+                        continue
+                    if len(queue) == 0:
+                        observation = {
+                            "primary_image": add_noise(get_libero_image(obs, cfg.flip_images), noise_std, env_seed, t, 0),
+                            "wrist_image": add_noise(get_libero_wrist_image(obs, cfg.flip_images), noise_std, env_seed, t, 1),
+                            "proprio": np.concatenate((obs["robot0_gripper_qpos"], obs["robot0_eef_pos"], obs["robot0_eef_quat"])),
+                        }
+                        frames.append(observation["primary_image"])
+                        hook.enabled, hook.last = True, None
+                        q0 = time.time()
+                        ret = get_action(cfg, model, dataset_stats, observation, task_description, seed=noise_seed,
+                                         randomize_seed=False, num_denoising_steps_action=steps,
+                                         generate_future_state_and_value_in_parallel=True)
+                        rec["query_time"].append(time.time() - q0)
+                        hook.enabled = False
+                        rec["query_t"].append(t)
+                        actions = np.asarray(ret["actions"], dtype=np.float32)
+                        rec["actions"].append(actions)
+                        rec["value"].append(float(ret["value_prediction"]))
+                        gen = ret["generated_latent"][0].float()
+                        clean = ret["orig_clean_latent_frames"][0].float()
+                        rec["pred_latent"].append(gen[:, [FUT_WRIST, FUT_PRIMARY]].cpu().numpy().astype(np.float16))
+                        rec["obs_latent"].append(clean[:, [CUR_WRIST, CUR_PRIMARY]].cpu().numpy().astype(np.float16))
+                        rec["features"].append(hook.last)
+                        if not args.no_extra_sample:
+                            ret2 = get_action(cfg, model, dataset_stats, observation, task_description,
+                                              seed=noise_seed + 1, randomize_seed=False,
+                                              num_denoising_steps_action=steps,
+                                              generate_future_state_and_value_in_parallel=False)
+                            a2 = np.asarray(ret2["actions"], dtype=np.float32)
+                            rec["action_pair_var"].append(float(np.mean((actions - a2) ** 2) / 2.0))
+                        queue.extend(ret["actions"])
+                    action = queue.popleft()
+                    names, pos = object_positions(obs)
+                    obj_names = names
+                    rec["obj_pos"].append(pos)
+                    rec["eef_pos"].append(np.asarray(obs["robot0_eef_pos"], dtype=np.float32))
+                    rec["gripper_qpos"].append(np.asarray(obs["robot0_gripper_qpos"], dtype=np.float32))
+                    rec["gripper_cmd"].append(float(np.asarray(action)[-1]))
+                    obs, _, done, _ = env.step(np.asarray(action).tolist())
+                    if done:
+                        success = True
+                        break
+                    t += 1
+            except Exception as e:
+                error = f"{e}\n{traceback.format_exc()}"
+                print(f"[runner] episode error in {rid}: {error}")
+
+            n_chunks = len(rec["value"])
+            feats = [f for f in rec["features"] if f is not None]
+            arrays = dict(
+                value=np.asarray(rec["value"], np.float32),
+                actions=np.asarray(rec["actions"], np.float32),
+                action_pair_var=np.asarray(rec["action_pair_var"], np.float32),
+                pred_latent=np.asarray(rec["pred_latent"], np.float16),
+                obs_latent=np.asarray(rec["obs_latent"], np.float16),
+                features=np.asarray(feats, np.float32) if len(feats) == n_chunks and n_chunks else np.zeros((0,), np.float32),
+                query_time=np.asarray(rec["query_time"], np.float32),
+                query_t=np.asarray(rec["query_t"], np.int32),
+                eef_pos=np.asarray(rec["eef_pos"], np.float32),
+                gripper_qpos=np.asarray(rec["gripper_qpos"], np.float32),
+                gripper_cmd=np.asarray(rec["gripper_cmd"], np.float32),
+                obj_pos=np.asarray(rec["obj_pos"], np.float32),
+                obj_names=np.asarray(obj_names),
+            )
+            np.savez_compressed(out / "arrays" / f"{rid}__{args.setting}.npz", **arrays)
+            if frames and not args.no_video:
+                try:
+                    imageio.mimwrite(out / "videos" / f"{rid}__{args.setting}.mp4", frames, fps=2)
+                except Exception as e:
+                    print(f"[runner] video not saved: {e}")
+
+            # imagined-vs-real distance: prediction made at chunk c against the observation at chunk c+1
+            md = []
+            for c in range(n_chunks - 1):
+                d = arrays["pred_latent"][c].astype(np.float32) - arrays["obs_latent"][c + 1].astype(np.float32)
+                md.append(float(np.sqrt(np.mean(d ** 2))))
+            line = dict(
+                rollout_id=rid, setting=args.setting, task_id=task_id, task=task_description,
+                perturbation=row["perturbation"], init_state_id=int(row["init_state_id"]),
+                env_seed=env_seed, noise_seed=noise_seed, split=row["split"],
+                success=bool(success), error=error is not None, n_steps=len(rec["gripper_cmd"]), n_chunks=n_chunks,
+                chunk_value=[round(v, 5) for v in rec["value"]], chunk_md=[round(v, 5) for v in md],
+                chunk_action_var=[round(v, 7) for v in rec["action_pair_var"]],
+                has_features=bool(len(feats) == n_chunks and n_chunks),
+                latency_s_per_query=float(np.mean(rec["query_time"])) if rec["query_time"] else None,
+                episode_seconds=round(time.time() - ep_t0, 1),
+                peak_mem_gib=round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
+                camera_shift=cam_shift, noise_std=noise_std, steps=steps,
+                quant_bits=run_cfg["quant_bits"], goal=goal_info(env),
+                git_commit=commit, config_sha256=cfg_hash, finished_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            )
+            with open(jsonl, "a") as f:
+                f.write(json.dumps(line) + "\n")
+            n_done += 1
+            n_succ += int(success)
+            rate = (time.time() - t_start) / n_done
+            print(f"[runner] {n_done}/{len(todo)} {rid} success={success} chunks={n_chunks} "
+                  f"{line['episode_seconds']}s | so far {n_succ}/{n_done} | eta {rate * (len(todo) - n_done) / 60:.0f} min")
+        try:
+            env.close()
+        except Exception:
+            pass
+    print(f"[runner] finished setting={args.setting}: {n_succ}/{n_done} successes")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
