@@ -97,7 +97,7 @@ def test_manifest():
     rows = make_manifest.build()
     assert rows == make_manifest.build()
     assert len(rows) == 300 and len({r["rollout_id"] for r in rows}) == 300
-    assert sum(r["split"] == "fit" for r in rows) == 150
+    assert sum(r["split"] == "fit" for r in rows) == 100
     assert len({(r["env_seed"]) for r in rows}) == 300
 
 

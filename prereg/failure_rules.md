@@ -1,22 +1,29 @@
-# 失敗類型判定規則（草稿 v0，需作者確認數值門檻）
+# Failure-type rules (as implemented in `wamaudit/failures.py`)
 
-只對失敗的 rollout（LIBERO 成功條件在步數上限內未達成）分類。每個 rollout 恰好一類；
-由上到下依優先順序判定，符合第一條即停。實作在 `wamaudit/failures.py`。
+Applied only to failed rollouts (LIBERO success predicate not reached within 520 steps). Exactly one
+type per rollout; the first matching rule wins. Everything is computed from recorded kinematics;
+there are no contact forces, so "held" is a proxy.
 
-輸入是每個 rollout 從模擬器狀態算出的摘要量（rollout 時記錄，見 `wamaudit/schema.py`）。
-「目標物」「目標區」取自任務的 BDDL 目標述詞；多階段任務以**第一個未完成的子目標**為準。
+Definitions
+- Target: the object of the first unsatisfied goal predicate that has a recorded position.
+- Held: object at least 0.02 m above its initial height, its centre within the object's held distance of
+  the end effector, and the gripper commanded closed. Picked up = held for at least 10 steps.
+- Near and held distances are per object: the largest centre-to-gripper distance seen in successful A0
+  calibration rollouts (at the grasp closure, and while carried) plus 0.03 m, floor 0.08 m.
+  Unknown objects: near 0.12 m, held 0.15 m. Values are listed in `OBJECT_DIST`.
 
-| 順序 | 類別 | 規則 |
+| Order | Type | Rule |
 |---|---|---|
-| 1 | `wrong_object` 拿錯物件 | 任一非目標的可動物件被夾起（與兩指同時接觸且離開支撐面 ≥ 2 cm）持續 ≥ 10 步 |
-| 2 | `drop` 掉落 | 目標物曾被夾起（同上定義），之後在夾爪指令為「閉合」時失去雙指接觸，且當時目標物離目標區 > 5 cm |
-| 3 | `grasp_fail` 抓取失敗 | 目標物從未被夾起，且夾爪至少有 1 次在距目標物 ≤ 5 cm 內閉合 |
-| 4 | `collision` 碰撞 | 任一非目標物件位移 > 5 cm，或手臂（夾爪指尖以外）與場景的接觸力峰值 > 50 N |
-| 5 | `placement` 放置偏差 | 目標物曾被夾起且已被放開，最終離目標區 ≤ 10 cm 但成功述詞不成立 |
-| 6 | `timeout_stall` 逾時停滯 | 最後 100 步末端位移總和 < 1 cm，或夾爪從未進入目標物 5 cm 內 |
-| 7 | `other` 其他 | 以上皆非 |
+| 1 | `wrong_object` | An object that is not the first argument of any goal predicate was picked up |
+| 2 | `drop` | The target was picked up, is no longer held at the end, and the gripper was still commanded closed when it left the hand |
+| 3 | `grasp_fail` | The target was never picked up and the gripper closed at least once within the target's near distance |
+| 4 | `collision` | A non-goal object that was not picked up ends more than 0.05 m from where it started |
+| 5 | `placement` | The target was picked up and released with the gripper commanded open, but its predicate is unsatisfied |
+| 6 | `timeout_stall` | End-effector path over the last 100 steps under 0.01 m, or the end effector never came within the target's near distance |
+| 7 | `other` | None of the above (includes: still carrying the target at the step limit; only an articulated sub-goal left and the arm still moving) |
 
-需要關節物件的子目標（開抽屜、開關爐火等）：把「夾起」換成「把手被雙指接觸 ≥ 10 步」，
-「放置偏差」換成「關節位移達目標的 50% 以上但未滿足述詞」。
+Human review: 20% of failed rollouts, stratified by setting x automatic type, labelled from video with the
+setting hidden; report agreement and Cohen's kappa. Below 0.8 agreement, P1 is reported descriptively only.
 
-人工覆核：抽 20% 失敗回合，分層於（設定 × 自動類別），看影片獨立標記，遮住設定代號；報告一致率與 Cohen's κ。
+Known limitation: sub-goals on articulated fixtures (drawer, stove knob, microwave door) have no recorded
+position, so their failures can only fall into `collision`, `timeout_stall` or `other`.

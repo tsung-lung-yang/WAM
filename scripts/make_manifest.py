@@ -23,8 +23,7 @@ def build():
             cell = states[p_idx * PER_CELL:(p_idx + 1) * PER_CELL]
             order = list(range(PER_CELL))
             rng.shuffle(order)
-            # alternate 7/8 and 8/7 so that fit and eval both total 150
-            n_fit = 7 if (task + p_idx) % 2 == 0 else 8
+            n_fit = 5  # 5 fit / 10 eval per cell -> 100 fit, 200 eval (amended 2026-12-18)
             fit_positions = set(order[:n_fit])
             for pos, init_state in enumerate(cell):
                 rows.append({

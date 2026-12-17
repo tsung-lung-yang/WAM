@@ -284,10 +284,10 @@ def main():
             p3 = r.get("P3", {}).get("coverage_after")
             lines.append(f"| {s}{'' if s in signals else ' (not used for the verdict)'} | {r['auroc']:.3f} | {AN.fmt(*c)} | {AN.fmt(*d)} | "
                          f"{r['P2']} | {r['P2a']} | {r['P2b']} | {'' if p3 is None else f'{p3:.3f}'} | "
-                         f"{rep['signals_A0'][s]['detection_rate']:.2f} -> {r['detection_rate']:.2f} |")
+                         f"{rep['signals_A0'][s]['detection_rate']:.2f} -> {r['detection_rate']:.2f} (drop {AN.fmt(*r['detection_drop'])}) |")
             if valid and s in signals:
                 go |= r["P2"] or r["P2b"]
-                boundary |= abs(c[0]) >= 0.075 or d[0] <= -0.025
+                boundary |= abs(c[0]) >= 0.075 or d[0] <= -0.025 or r["detection_drop"][0] >= 0.075
         lines.append("")
     missing = [k for k in ("A1", "A2") if k not in rep["settings"]]
     verdict = ("GO: at least one of P1/P2 holds with the treatment check passed" if go else

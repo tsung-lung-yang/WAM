@@ -127,3 +127,52 @@
 1. 第 5–10 節所有 ⚠ 項目是否照此登記。
 2. 計畫書的內在衝突：A0 eval 只有 150 個，成功率 65% 時預期失敗約 52 個，低於「失敗數 < 60 記為無法判讀」的門檻；成功率要 ≤ 60% 才夠。選項：(a) 擾動校準目標改為 50–60%；(b) A0 切分改成 100 fit / 200 eval；(c) 門檻只套用在 A1/A2（300 個）。
 3. `failure_rules.md` 的數值門檻。
+
+---
+
+# Amendments before lock (2026-12-18)
+
+Made before any main-manifest rollout was run. Where an amendment conflicts with the draft text
+above, the amendment governs. Items A1-A3 were approved by the author on 2026-12-18 07:37 (UTC+8).
+
+## Approved by the author
+
+- **A1. Split.** A0 is split 100 fit / 200 eval (5 fit and 10 eval per task x perturbation cell), not 150/150.
+  Reason: at about 65% success, 150 eval rollouts give about 52 failures, below the 60-failure rule.
+- **A2. P2 has two directions.** P2 holds for a signal and setting if either
+  (a) realized coverage deviates from 0.90 by at least 0.15 with a bootstrap 95% interval excluding 0, or
+  (b) the share of failed rollouts that raise an alarm drops by at least 0.15 relative to A0 eval, interval excluding 0.
+  Reason: with a 0.90 target, coverage can rise by at most 0.10, so a monitor that goes silent could never satisfy (a).
+- **A3. Schedule.** Main run started on 2026-12-18 on the author's decision (the plan had reserved 12/20-12/27 for other work).
+- **A4. Automatic fallbacks and the one-time extension** as in section 11a (approved 2026-12-17).
+
+## Operational definitions fixed by the implementation
+
+- **Perturbations** are implemented in this repository in the style of LIBERO-Plus, not taken from its package.
+  Camera: the third-person camera is translated by a fixed distance in a direction drawn per rollout from `env_seed`.
+  Sensor noise: i.i.d. Gaussian noise added to both input images at every model query. Each manifest row carries one
+  of the two. Strengths: see "Calibration" below.
+- **M-A** uses one extra action sample per query (two samples in total), not four: half the squared difference, averaged.
+- **A2** is simulated quantization: every 2-D weight matrix of the diffusion transformer is rounded to a symmetric
+  per-output-channel uniform grid and stored back in bf16. Behaviour matches quantized weights; there is no speed-up.
+  The tokenizer (VAE) is not quantized. Order: 8-bit first, 4-bit if the treatment check fails or P0 fails.
+- **A1** is 1 denoising step, then 2 steps if P0 fails. Measured query time: 1.98 s (5 steps) vs 1.21 s (1 step).
+- **M-P** reads the mean-pooled output of transformer block 14 of 28 at the last denoising step, averaged over the
+  first T chunks, standardised, reduced to 16 principal components, L2 logistic regression (strength 1.0),
+  fitted on A0 fit only.
+- **Treatment check** uses the first model query of 60 manifest rollouts: same observation and same initial noise
+  in A0 and the accelerated setting; reference spread is A0's own two-sample difference at that query.
+- **Failure types** are assigned from recorded kinematics (object positions, object-to-gripper offsets, gripper
+  command, end-effector path, final truth of each goal predicate); no contact forces. Rules: `failure_rules.md`.
+- **The 60-failure rule** limits AUROC and coverage conclusions (P2, P2a, P2b). P1 is evaluated whenever P0 holds.
+- **Extension rollouts**, if triggered, are not yet specified: only 150 unused initial states remain, so the
+  extension design will be registered as a dated addendum before it runs.
+
+## Calibration (to be completed before lock)
+
+Round 1, A0 success on 50 held-out episodes per level (25 per perturbation):
+camera 0.05 m 96%, 0.10 m 92%, 0.15 m 76%, 0.20 m 36%; noise std 20 100%, 40 100%, 60 96%, 80 80%.
+
+- Camera shift: **TBD**
+- Noise std: **TBD**
+- Rollout-level readout for M-V, M-D, M-A: **TBD** (chosen on calibration data only; candidates in `wamaudit/monitors.py`)

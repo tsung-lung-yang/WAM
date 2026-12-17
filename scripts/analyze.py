@@ -79,9 +79,27 @@ def analyze(rows, n_boot=10000, seed=20261217):
             sk = np.array([b["scores"][sig] for _, b in paired])
             dauc = M.bootstrap_ci(lambda i: M.auroc(sk[i], yk[i]) - M.auroc(s0[i], y0[i]),
                                   len(paired), n_boot, seed)
-            p2 = abs(cov[0]) >= 0.15 and not (cov[1] <= 0 <= cov[2])
+            p2_cov = abs(cov[0]) >= 0.15 and not (cov[1] <= 0 <= cov[2])
+            # second direction (amended 2026-12-18): the inherited threshold catches fewer failures.
+            # A0 eval and Ak failures are different rollouts, so the two sides are resampled independently.
+            s0e = np.array([r["scores"][sig] for r in a0_eval])
+            y0e = np.array([not r["success"] for r in a0_eval])
+            rng = np.random.default_rng(seed)
+
+            def det(sc, yy):
+                return float(np.mean(sc[yy] > taus[sig])) if yy.any() else float("nan")
+
+            draws = []
+            for _ in range(n_boot):
+                i, j = rng.integers(0, len(s0e), len(s0e)), rng.integers(0, len(s), len(s))
+                draws.append(det(s0e[i], y0e[i]) - det(s[j], y[j]))
+            dlo, dhi = np.nanquantile(draws, [0.025, 0.975])
+            drop = (det(s0e, y0e) - det(s, y), float(dlo), float(dhi))
+            p2_det = drop[0] >= 0.15 and drop[1] > 0
+            p2 = p2_cov or p2_det
             res = {"auroc": M.auroc(s, y), "coverage_minus_target": cov,
                    "delta_auroc_paired": dauc, "P2": bool(p2),
+                   "P2_coverage": bool(p2_cov), "P2_detection": bool(p2_det), "detection_drop": drop,
                    "P2a": bool(p2 and abs(dauc[0]) < 0.05),
                    "P2b": bool(dauc[0] <= -0.05 and dauc[2] < 0),
                    "detection_rate": float(np.mean(s[y] > taus[sig])) if y.any() else float("nan")}
