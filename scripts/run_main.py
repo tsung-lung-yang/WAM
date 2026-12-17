@@ -188,7 +188,8 @@ def scored(variants):
                 except Exception:
                     r["failure_type"] = "other"
             rows.append(r)
-    T, info = score_rows(rows, feats, how=CFG["readout"], n_pc=CFG.get("probe_pcs", 16))
+    T, info = score_rows(rows, feats, how=CFG["readout"], n_pc=CFG.get("probe_pcs", 16),
+                         probe_window=CFG.get("probe_window", "T"))
     return rows, info
 
 

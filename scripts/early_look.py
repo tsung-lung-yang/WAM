@@ -50,8 +50,8 @@ def agg(v, how):
             "full_mean": v.mean()}[how]
 
 
-def boot(s, n_boot=2000):
-    ok = ~np.isnan(s)
+def boot(s, n_boot=2000, mask=None):
+    ok = ~np.isnan(s) if mask is None else (~np.isnan(s) & mask)
     idx_by_g = {g: np.flatnonzero((groups == g) & ok) for g in uniq}
     rng = np.random.default_rng(0)
     draws = []
@@ -74,9 +74,12 @@ fv = np.array([r["chunk_value"][-1] for r in rows])
 print(f"\nfailed rollouts whose final value >= 0.9: {int((fv[y] >= 0.9).sum())} of {int(y.sum())}"
       f"   (successes: {int((fv[~y] >= 0.9).sum())} of {int((~y).sum())})")
 sv = np.array([-agg(r["chunk_value"], "at_T") for r in rows])
-for p in sorted({r["perturbation"] for r in rows}):
+PERTS = sorted({r["perturbation"] for r in rows})
+print("\nM-V at_T by perturbation type:")
+for p in PERTS:
     m = np.array([r["perturbation"] == p for r in rows])
-    print(f"  {p:<14} n={int(m.sum()):>3} failures={int(y[m].sum()):>3}  M-V at_T AUROC={auroc(sv[m], y[m]):.3f}")
+    a_, lo, hi = boot(sv, mask=m)
+    print(f"  {p:<14} n={int(m.sum()):>3} failures={int(y[m].sum()):>3}  AUROC={a_:.3f} [{lo:.2f}, {hi:.2f}]")
 
 if not a.no_probe:
     # M-P: linear probe on mean-pooled block-14 features, episode-grouped 5-fold cross-validation
@@ -116,4 +119,5 @@ if not a.no_probe:
                 continue
             s[te] = fit_predict(X[~te], y[~te].astype(float), X[te])
         p, lo, hi = boot(s)
-        print(f"{'M-P':<8}{how:<20}{p:>7.3f}  [{lo:.2f}, {hi:.2f}]")
+        per = "  ".join(f"{q}: {boot(s, mask=np.array([r['perturbation'] == q for r in rows]))[0]:.3f}" for q in PERTS)
+        print(f"{'M-P':<8}{how:<20}{p:>7.3f}  [{lo:.2f}, {hi:.2f}]    {per}")

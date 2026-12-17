@@ -53,18 +53,20 @@ class Probe:
         return np.c_[A / self.s, np.ones(len(A))] @ self.w
 
 
-def score_rows(rows, features, how="first_T_mean", n_pc=16):
+def score_rows(rows, features, how="first_T_mean", n_pc=16, probe_window="T"):
     """rows: rollouts.jsonl dicts for all settings. features: key -> [C, D] array or None,
     key = (rollout_id, setting). Fits T and the probe on A0 fit only. Returns (T, info)
     and writes r["scores"] in place."""
     a0_fit = [r for r in rows if r["setting"] == "A0" and r["split"] == "fit"]
     T = window_T(a0_fit)
 
+    W = T if probe_window == "T" else max(1, T // 2)
+
     def pooled(r):
         z = features.get((r["rollout_id"], r["setting"]))
-        return None if z is None or np.ndim(z) != 2 or len(z) == 0 else np.asarray(z[:T], float).mean(0)
+        return None if z is None or np.ndim(z) != 2 or len(z) == 0 else np.asarray(z[:W], float).mean(0)
 
-    probe, info = None, {"T": T, "readout": how, "probe": "not fitted"}
+    probe, info = None, {"T": T, "readout": how, "probe": "not fitted", "probe_window_chunks": W}
     Xy = [(pooled(r), not r["success"]) for r in a0_fit]
     Xy = [(x, y) for x, y in Xy if x is not None]
     if len(Xy) >= 20 and 0 < sum(y for _, y in Xy) < len(Xy):

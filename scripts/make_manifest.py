@@ -14,12 +14,14 @@ PER_CELL = 15
 PERTURBATIONS = ["camera", "sensor_noise"]
 
 
-def build():
+def build(only=None):
+    """only=None: both perturbations (15 + 15 initial states per task).
+    only="camera" or "sensor_noise": all 30 initial states per task get that perturbation."""
     rng = random.Random(SEED)
     rows = []
     for task in range(N_TASKS):
         states = rng.sample(range(N_INIT_STATES), PER_CELL * len(PERTURBATIONS))
-        for p_idx, pert in enumerate(PERTURBATIONS):
+        for p_idx, pert in enumerate(PERTURBATIONS if only is None else [only, only]):
             cell = states[p_idx * PER_CELL:(p_idx + 1) * PER_CELL]
             order = list(range(PER_CELL))
             rng.shuffle(order)
@@ -39,7 +41,10 @@ def build():
 
 
 if __name__ == "__main__":
-    rows = build()
+    import sys
+    only = sys.argv[1] if len(sys.argv) > 1 else None
+    assert only in (None, "camera", "sensor_noise")
+    rows = build(only)
     out = Path(__file__).resolve().parent.parent / "prereg" / "manifest.csv"
     with out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
