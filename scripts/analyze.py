@@ -35,8 +35,10 @@ def analyze(rows, n_boot=10000, seed=20261217):
                      "n_fail_eval": int(sum(not r["success"] for r in a0_eval))},
               "signals_A0": {}, "settings": {}}
 
+    sigs = [s for s in SIGNALS if all(s in r["scores"] and not np.isnan(r["scores"][s]) for r in rows)]
+    report["signals_skipped"] = [s for s in SIGNALS if s not in sigs]
     taus = {}
-    for sig in SIGNALS:
+    for sig in sigs:
         cal = [r["scores"][sig] for r in a0_fit if r["success"]]
         taus[sig] = M.conformal_threshold(cal, TARGET)
         s = np.array([r["scores"][sig] for r in a0_eval])
@@ -45,6 +47,7 @@ def analyze(rows, n_boot=10000, seed=20261217):
             "tau": taus[sig], "n_cal_success": len(cal),
             "auroc": M.bootstrap_ci(lambda i: M.auroc(s[i], y[i]), len(s), n_boot, seed),
             "coverage": M.bootstrap_ci(lambda i: M.coverage(s[i][~y[i]], taus[sig]), len(s), n_boot, seed),
+            "detection_rate": float(np.mean(s[y] > taus[sig])) if y.any() else float("nan"),
         }
 
     for k in [x for x in ("A1", "A2", "A3") if x in by]:
@@ -68,7 +71,7 @@ def analyze(rows, n_boot=10000, seed=20261217):
         paired = [(a0[i], by[k][i]) for i in eval_ids if i in by[k]]
         y0 = np.array([not a["success"] for a, _ in paired])
         yk = np.array([not b["success"] for _, b in paired])
-        for sig in SIGNALS:
+        for sig in sigs:
             s = np.array([r["scores"][sig] for r in ak])
             y = np.array([not r["success"] for r in ak])
             cov = M.bootstrap_ci(lambda i: M.coverage(s[i][~y[i]], taus[sig]) - TARGET, len(s), n_boot, seed)
@@ -81,7 +84,7 @@ def analyze(rows, n_boot=10000, seed=20261217):
                    "delta_auroc_paired": dauc, "P2": bool(p2),
                    "P2a": bool(p2 and abs(dauc[0]) < 0.05),
                    "P2b": bool(dauc[0] <= -0.05 and dauc[2] < 0),
-                   "detection_rate": float(np.mean(s[y] > taus[sig])) if y.any() else None}
+                   "detection_rate": float(np.mean(s[y] > taus[sig])) if y.any() else float("nan")}
             # P3: quantile alignment fitted on 100 unlabeled Ak rollouts, tested on the rest
             order = np.random.default_rng(seed).permutation(len(s))
             ref, rest = order[:100], order[100:]

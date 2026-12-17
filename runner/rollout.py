@@ -55,6 +55,8 @@ def parse_args():
     ap.add_argument("--split", default=None, choices=["fit", "eval"])
     ap.add_argument("--no-extra-sample", action="store_true", help="skip the second action sample (M-A)")
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--first-chunk-only", action="store_true",
+                    help="stop each rollout after its first model query (cheap treatment check)")
     return ap.parse_args()
 
 
@@ -305,6 +307,8 @@ def main():
                             a2 = np.asarray(ret2["actions"], dtype=np.float32)
                             rec["action_pair_var"].append(float(np.mean((actions - a2) ** 2) / 2.0))
                         queue.extend(ret["actions"])
+                        if args.first_chunk_only:
+                            break
                     action = queue.popleft()
                     if t % 4 == 0 and not args.no_video:  # 5 fps video of what the policy camera sees (no noise overlay)
                         frames.append(np.ascontiguousarray(get_libero_image(obs, cfg.flip_images)))
@@ -370,7 +374,7 @@ def main():
                 rollout_id=rid, setting=args.setting, task_id=task_id, task=task_description,
                 perturbation=row["perturbation"], init_state_id=int(row["init_state_id"]),
                 env_seed=env_seed, noise_seed=noise_seed, split=row["split"],
-                success=bool(success), error=error is not None, n_steps=len(rec["gripper_cmd"]), n_chunks=n_chunks,
+                success=bool(success), error=error is not None, first_chunk_only=bool(args.first_chunk_only), n_steps=len(rec["gripper_cmd"]), n_chunks=n_chunks,
                 chunk_value=[round(v, 5) for v in rec["value"]], chunk_md=[round(v, 5) for v in md],
                 chunk_action_var=[round(v, 7) for v in rec["action_pair_var"]],
                 has_features=bool(len(feats) == n_chunks and n_chunks),

@@ -1,0 +1,9 @@
+{
+  "tag": "main",
+  "camera_shift": null,
+  "noise_std": null,
+  "readout": "first_T_mean",
+  "probe_pcs": 16,
+  "a1_steps": [1, 2],
+  "a2_bits": [8, 4]
+}
