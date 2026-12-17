@@ -47,11 +47,13 @@
 | 項目 | 值 |
 |---|---|
 | 模型 | Cosmos Policy，`nvidia/Cosmos-Policy-LIBERO-Predict2-2B`（Hugging Face），程式 `github.com/nvlabs/cosmos-policy` |
-| checkpoint 雜湊、程式 commit | **待填**（GPU 機器上執行 `scripts/day1_gpu_check.sh` 後補登） |
+| 程式 commit | `nvlabs/cosmos-policy` @ `18a2accadf4e7a3531e56754102af5a24d2316da` |
+| checkpoint 雜湊 | **待填**（3.91 GB 已下載；雜湊由 `scripts/day1_gpu_check.sh` 產生後補登） |
+| 硬體 | NVIDIA GeForce RTX 4080 Laptop GPU，12282 MiB，驅動 592.82，WSL2 |
 | 精度基準 | bf16（所有設定共用） |
 | 生成模式 | parallel（動作、未來狀態、價值同時生成），不使用 planning checkpoint ⚠ |
-| A0 | 官方預設推論參數（去噪步數、動作塊長度、執行步數：**待填**，讀官方 eval config 後補登） |
-| A1 | 去噪步數 = round(A0 步數 / 4)；若 P0 不成立改為 A0 步數 / 2 |
+| A0 | 官方 LIBERO eval 指令（`LIBERO.md`）：config `cosmos_predict2_2b_480p_libero__inference_only`；`num_denoising_steps_action=5`；`chunk_size=16`；`num_open_loop_steps=16`；`ar_future_prediction=False`、`ar_value_prediction=False`（parallel 模式，未來狀態與價值和動作在同一次去噪產生，所以也是 5 步）；`use_jpeg_compression=True`；`flip_images=True`；`deterministic=True`；`use_variance_scale=False`；LIBERO-10 步數上限 520 |
+| A1 | 去噪步數 1（= round(5/4)）；若 P0 不成立改為 2 步 ⚠（官方預設只有 5 步，「四分之一」只能是 1 步，「減半」取 2 步） |
 | A2 | 權重量化，8-bit 與 4-bit 擇一（以 P0 成立者為準）；量化函式庫、涵蓋的層、是否含 VAE / 文字編碼器：**待填** ⚠ |
 | A3 | A1 + A2（時間允許才跑） |
 
