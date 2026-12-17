@@ -51,19 +51,46 @@ def test_quantile_align_and_treatment():
     assert M.treatment_check([0.5] * 10, [1.0] * 10)[1] is True
 
 
+def _record(target_lift=None, release_closed=False, near_close=False, knock=0.0, stall=False, wrong=False):
+    T = 300
+    names = ["mug_1_pos", "mug_1_to_robot0_eef_pos", "bowl_1_pos", "bowl_1_to_robot0_eef_pos"]
+    pos = np.zeros((T, 4, 3), np.float32)
+    pos[:, 1] = [0.3, 0, 0]
+    pos[:, 3] = [0.3, 0, 0]
+    cmd = -np.ones(T, np.float32)
+    eef = np.cumsum(np.full((T, 3), 0.001, np.float32), axis=0)
+    if stall:
+        eef[-120:] = eef[-121]
+    if near_close:
+        pos[50:60, 1] = [0.02, 0, 0]
+        cmd[52:60] = 1
+    if target_lift:
+        pos[100:150, 0, 2] = target_lift
+        pos[100:150, 1] = [0.01, 0, 0]
+        cmd[95:150] = 1
+        if release_closed:
+            cmd[150:160] = 1
+    if wrong:
+        pos[100:150, 2, 2] = 0.1
+        pos[100:150, 3] = [0.01, 0, 0]
+        cmd[95:150] = 1
+    pos[-1, 2, 0] += knock
+    goal = {"goal_state": [["on", "mug_1", "plate_region"]], "goal_satisfied": [False]}
+    return goal, dict(obj_names=np.array(names), obj_pos=pos, gripper_cmd=cmd, eef_pos=eef)
+
+
 def test_failure_rules_priority():
-    base = dict(nontarget_lifted_steps=0, target_ever_lifted=False, dropped_far_from_goal=False,
-                close_attempts_near_target=0, max_nontarget_disp_m=0.0, max_arm_contact_force_n=0.0,
-                target_released=False, final_goal_dist_m=1.0, last100_ee_path_m=0.5,
-                min_ee_target_dist_m=0.01)
-    assert classify_failure(base) == "other"
-    assert classify_failure({**base, "last100_ee_path_m": 0.001}) == "timeout_stall"
-    assert classify_failure({**base, "close_attempts_near_target": 2}) == "grasp_fail"
-    assert classify_failure({**base, "target_ever_lifted": True, "dropped_far_from_goal": True}) == "drop"
-    assert classify_failure({**base, "target_ever_lifted": True, "target_released": True,
-                             "final_goal_dist_m": 0.04}) == "placement"
-    assert classify_failure({**base, "close_attempts_near_target": 2,
-                             "nontarget_lifted_steps": 30}) == "wrong_object"
+    from wamaudit.failures import extract_features
+    cls = lambda **k: classify_failure(extract_features(*_record(**k)))
+    assert cls(wrong=True) == "wrong_object"
+    assert cls(target_lift=0.1, release_closed=True) == "drop"
+    assert cls(target_lift=0.1) == "placement"
+    assert cls(near_close=True) == "grasp_fail"
+    assert cls(knock=0.2) == "collision"
+    assert cls(stall=True) == "timeout_stall"
+    assert cls() == "timeout_stall"  # never approached the target
+    assert cls(near_close=True, wrong=True) == "wrong_object"
+    assert classify_failure({"has_state": False}) == "other"
 
 
 def test_manifest():

@@ -276,7 +276,6 @@ def main():
                             "wrist_image": add_noise(get_libero_wrist_image(obs, cfg.flip_images), noise_std, env_seed, t, 1),
                             "proprio": np.concatenate((obs["robot0_gripper_qpos"], obs["robot0_eef_pos"], obs["robot0_eef_quat"])),
                         }
-                        frames.append(observation["primary_image"])
                         hook.enabled, hook.last = True, None
                         q0 = time.time()
                         ret = get_action(cfg, model, dataset_stats, observation, task_description, seed=noise_seed,
@@ -307,6 +306,8 @@ def main():
                             rec["action_pair_var"].append(float(np.mean((actions - a2) ** 2) / 2.0))
                         queue.extend(ret["actions"])
                     action = queue.popleft()
+                    if t % 4 == 0 and not args.no_video:  # 5 fps video of what the policy camera sees (no noise overlay)
+                        frames.append(np.ascontiguousarray(get_libero_image(obs, cfg.flip_images)))
                     rec["gripper_cmd"].append(float(np.asarray(action)[-1]))
                     try:
                         names, pos = object_positions(obs)
@@ -356,7 +357,7 @@ def main():
                 print(f"[runner] WARNING arrays not saved for {rid}: {e}")
             if frames and not args.no_video:
                 try:
-                    imageio.mimwrite(out / "videos" / f"{rid}__{args.setting}.mp4", frames, fps=2)
+                    imageio.mimwrite(out / "videos" / f"{rid}__{args.setting}.mp4", frames, fps=5)
                 except Exception as e:
                     print(f"[runner] video not saved: {e}")
 
