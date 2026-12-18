@@ -24,6 +24,20 @@ def auroc(scores, is_failure):
     return float((r[y].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))
 
 
+def auroc_within(scores, is_failure, groups):
+    """AUROC using only failure/success pairs from the same group (e.g. same task and perturbation).
+    Removes the part of a pooled AUROC that comes from telling groups apart. Returns (auroc, n_pairs)."""
+    s, y, g = np.asarray(scores, float), np.asarray(is_failure, bool), np.asarray(groups)
+    num, den = 0.0, 0
+    for k in np.unique(g):
+        m = g == k
+        n1, n0 = int(y[m].sum()), int((~y[m]).sum())
+        if n1 and n0:
+            num += auroc(s[m], y[m]) * n1 * n0
+            den += n1 * n0
+    return (num / den if den else float("nan")), den
+
+
 def conformal_threshold(success_scores, target=0.90):
     """Split-conformal threshold: ceil((n+1)*target)-th smallest calibration score."""
     s = np.sort(np.asarray(success_scores, float))

@@ -154,3 +154,13 @@ def test_runner_pure_functions():
     n, _ = R.fake_quantize_weights_(net, 4)
     assert n == 1 and len(torch.unique(net[0].weight[0])) <= 16
     assert 0 < (net[0].weight - w0).abs().max() < w0.abs().max()
+
+
+def test_auroc_within_removes_group_effect():
+    # scores only encode the group; outcome differs by group -> pooled high, within-group 0.5
+    g = np.array([0] * 20 + [1] * 20)
+    y = np.array([1] * 15 + [0] * 5 + [1] * 5 + [0] * 15, bool)
+    s = np.where(g == 0, 1.0, 0.0)
+    assert M.auroc(s, y) > 0.7
+    a, n = M.auroc_within(s, y, g)
+    assert a == 0.5 and n == 150
