@@ -29,14 +29,14 @@ Changes:
 Consequence for claims: A1 remains the only confirmatory accelerated setting. A2 (5-bit) and A4 were chosen
 after seeing first-query behaviour (not outcomes) and are reported as exploratory, with this entry cited.
 
-## 2026-12-19 00:06 — run order changed to A1 -> A2 -> A4 (author's decision)
+## 2026-12-19 00:06 — block skipping stopped; run order A1 -> A2 (author's decision)
 
 State when decided: A4 (4 of 28 blocks bypassed) had 46 of its first 60 rollouts: 18/46 successes against 30/46 for
 A0 on the same episodes (12 episodes succeed under A0 and fail under A4, none the other way). The early screen
 (more than 15 points below A0 on the first 60) could no longer be passed. The author chose to stop the block-skipping
-family here and run the registered setting (A1, step reduction) and quantization first. Block skipping is moved to the
-end of the order; when it is reached the pipeline finishes the 60-rollout screen of the 4-block option and, if it is
-abandoned as expected, runs the 2-block option. Nothing is deleted. Order has no role in any registered test.
+family here and run the registered setting (A1, step reduction) and quantization first. Block skipping is removed from the
+run order (it is also the least common of the three in practice). Its finished rollouts (46 of the 4-block option, plus the
+first-query checks) are kept and may be described, clearly marked as an incomplete exploratory arm. Nothing is deleted. Order has no role in any registered test.
 
 ## 2026-12-18 23:52 — hypothesis stated by the author before any phase-level data of an accelerated run was examined
 
