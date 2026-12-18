@@ -58,3 +58,11 @@ function and the pipeline flow were tested on synthetic data only.
 
 Not added: a longer execution horizon (the policy already executes its whole 16-step chunk open loop, so there is
 nothing to lengthen); caching (needs new code and validation).
+
+## 2026-12-19 07:02 — registered A1 fallback (3 steps) not run (author's decision)
+
+The registration says: if 1 step fails P0 (success rate more than 3 points from A0), run 3 steps. At 283 of 300
+rollouts the 1-step gap was -3.2 points, on the boundary. The author chose not to spend about 7 GPU-hours on the
+3-step option: its first-query action change is 0.76 x A0's own seed spread (60 observations), i.e. indistinguishable
+from A0, and the 1-step monitors were already essentially unchanged. If the final 1-step gap exceeds 3 points, A1 is
+reported as "P0 not met by 0.x points; P1/P2 shown descriptively", and the 3-step fallback as "not run".
