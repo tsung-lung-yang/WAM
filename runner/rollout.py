@@ -34,7 +34,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 HF = "nvidia/Cosmos-Policy-LIBERO-Predict2-2B"
-DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5}
+DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5, "A5": 5}
 QUANTIZED = {"A2", "A3"}
 NUM_STEPS_WAIT = 10
 # latent sequence: 0 blank, 1 proprio, 2 wrist, 3 primary, 4 action, 5 fut proprio, 6 fut wrist, 7 fut primary, 8 value
@@ -57,6 +57,7 @@ def parse_args():
     ap.add_argument("--split", default=None, choices=["fit", "eval"])
     ap.add_argument("--no-extra-sample", action="store_true", help="skip the second action sample (M-A)")
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--image-res", type=int, default=None, help="A5: shrink both camera images to this many pixels per side")
     ap.add_argument("--first-chunk-only", action="store_true",
                     help="stop each rollout after its first model query (cheap treatment check)")
     return ap.parse_args()
@@ -78,6 +79,22 @@ def perturbation_for(row, camera_shift, noise_std):
 def camera_delta(env_seed, magnitude):
     v = np.random.default_rng(int(env_seed)).normal(size=3)
     return magnitude * v / np.linalg.norm(v)
+
+
+def low_res(img, res):
+    """Simulated cheaper camera input: shrink the image to res x res, then scale it back to its original size."""
+    if not res:
+        return img
+    img = np.asarray(img)
+    h, w = img.shape[:2]
+    try:
+        from PIL import Image
+        small = Image.fromarray(img).resize((res, res), Image.BILINEAR)
+        return np.ascontiguousarray(np.asarray(small.resize((w, h), Image.BILINEAR), dtype=img.dtype))
+    except Exception:
+        ys, xs = (np.arange(res) * h / res).astype(int), (np.arange(res) * w / res).astype(int)
+        small = img[ys][:, xs]
+        return np.ascontiguousarray(small[(np.arange(h) * res / h).astype(int)][:, (np.arange(w) * res / w).astype(int)])
 
 
 def add_noise(img, std, env_seed, t, cam):
@@ -246,6 +263,9 @@ def main():
         n_layers, n_params = fake_quantize_weights_(model.net, args.quant_bits)
         print(f"[runner] quantized {n_layers} weight matrices ({n_params / 1e6:.1f} M params) to {args.quant_bits} bits")
         run_cfg["quantized_layers"], run_cfg["quantized_params"] = n_layers, n_params
+    img_res = (args.image_res or 96) if args.setting == "A5" else 0
+    if img_res:
+        print(f"[runner] camera images reduced to {img_res} x {img_res} px before the model (then scaled back)")
     if args.setting == "A4":
         n_skip = args.skip_blocks if args.skip_blocks is not None else 4
         skipped = skip_blocks_(model.net, n_skip)
@@ -293,8 +313,8 @@ def main():
                         continue
                     if len(queue) == 0:
                         observation = {
-                            "primary_image": add_noise(get_libero_image(obs, cfg.flip_images), noise_std, env_seed, t, 0),
-                            "wrist_image": add_noise(get_libero_wrist_image(obs, cfg.flip_images), noise_std, env_seed, t, 1),
+                            "primary_image": add_noise(low_res(get_libero_image(obs, cfg.flip_images), img_res), noise_std, env_seed, t, 0),
+                            "wrist_image": add_noise(low_res(get_libero_wrist_image(obs, cfg.flip_images), img_res), noise_std, env_seed, t, 1),
                             "proprio": np.concatenate((obs["robot0_gripper_qpos"], obs["robot0_eef_pos"], obs["robot0_eef_quat"])),
                         }
                         hook.enabled, hook.last = True, None

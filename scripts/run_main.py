@@ -225,7 +225,8 @@ def peek():
         sys.exit(f"nothing finished yet for tag {TAG}")
     variants = {"A0": "A0"}
     for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
-                       ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])])):
+                       ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])]),
+                       ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", [])])):
         have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
         if have:
             variants[name] = have[-1]   # the option written to most recently
@@ -264,7 +265,7 @@ def peek():
     mixed = sum(1 for c in np.unique(cells) if 0 < yy[cells == c].sum() < (cells == c).sum())
     print(f"  within task = only failure/success pairs from the same task and perturbation ({npairs} pairs from {mixed} of "
           f"{len(np.unique(cells))} cells that contain both outcomes): the cleanest number, free of task and perturbation effects.")
-    for k in [x for x in ("A1", "A2", "A4") if x in by]:
+    for k in [x for x in ("A1", "A2", "A4", "A5") if x in by]:
         ids = {r["rollout_id"] for r in by[k]}
         sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
         a0c = [r for r in a0r if r["rollout_id"] in ids]
@@ -335,6 +336,7 @@ def main():
         "A1": [(f"A1_{s}step", "A1", ["--steps", str(s)], f"{s} denoising step(s)") for s in CFG["a1_steps"]],
         "A2": [(f"A2_{b}bit", "A2", ["--quant-bits", str(b)], f"{b}-bit simulated quantization") for b in CFG["a2_bits"]],
         "A4": [(f"A4_skip{k}", "A4", ["--skip-blocks", str(k)], f"{k} of 28 transformer blocks bypassed") for k in CFG.get("a4_skips", [])],
+        "A5": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side") for k in CFG.get("a5_res", [])],
     }
     ranked = set(CFG.get("rank_by_ratio", []))
     max_ratio = CFG.get("max_ratio", 20.0)
@@ -446,7 +448,7 @@ def main():
             caught = f"{np.mean(sc[yy] > tau):.2f}" if yy.any() else ""
             sec.append(f"| {pert} | {k}{' (eval)' if k == 'A0' else ''} | {len(g)} | {int(yy.sum())} | {M.auroc(sc, yy):.3f} | {AN.fmt(*cov)} | {caught} |")
     sec.append("")
-    missing = [k for k in ("A1", "A2", "A4") if k not in rep["settings"]]
+    missing = [k for k in CFG.get("order", ["A1", "A2"]) if k not in rep["settings"]]
     verdict = ("GO: at least one of P1/P2 holds with the treatment check passed" if go else
                "EXTEND ONCE: point estimates at or above half the thresholds, not yet conclusive (+200 rollouts per setting)" if boundary else
                "STOP: P1 and P2 are both below half the thresholds; write the one-page negative result")

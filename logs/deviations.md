@@ -45,3 +45,16 @@ unchanged on the whole-episode readout, but they are off in specific phases, in 
 and early holding); whole-episode averages hide this." To be examined with scripts/phase_analysis.py (view 2: the
 'closing' and 'holding' rows against 'reach'). Exploratory in this pilot; a confirmatory test needs new rollouts.
 At the time of writing, phase_analysis.py had been run on synthetic data only.
+
+## 2026-12-19 06:50 — reduced camera resolution added as setting A5 (author's request), run after A1 and A2
+
+Reason: the author asked for further common accelerations to be queued after block skipping was stopped.
+A5 shrinks both camera images to k x k pixels and scales them back before the model (k in {48, 64, 96, 128}),
+a simulation of a cheaper visual input; like the simulated quantization it does not itself make inference faster.
+Strength is chosen by the same rule as A2 (exclude options above 20 x A0's first-query seed spread, run the most
+disruptive remaining one, fall back to the next milder one only if abandoned at the 60-episode screen).
+Exploratory: added after A0 and most of A1 had been seen. Not run on the real model before this entry; the image
+function and the pipeline flow were tested on synthetic data only.
+
+Not added: a longer execution horizon (the policy already executes its whole 16-step chunk open loop, so there is
+nothing to lengthen); caching (needs new code and validation).
