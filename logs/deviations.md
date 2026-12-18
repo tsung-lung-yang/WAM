@@ -67,8 +67,12 @@ rollouts the 1-step gap was -3.2 points, on the boundary. The author chose not t
 from A0, and the 1-step monitors were already essentially unchanged. If the final 1-step gap exceeds 3 points, A1 is
 reported as "P0 not met by 0.x points; P1/P2 shown descriptively", and the 3-step fallback as "not run".
 
-## 2026-12-19 07:05 — note: the 3-step fallback stays as registered
+## 2026-12-19 07:10 — correction: 1 step did not meet P0; the 3-step fallback is postponed, not dropped
 
-A change that would have skipped the registered 3-step fallback (prepared at 07:02) was withdrawn at the author's
-request before it took effect. The pipeline moved from A1 (1 step) to A2 at 07:02 under the registered rules, which
-means P0 held for 1 step and the fallback was not triggered.
+Final A1 (1 step, 300 rollouts): success 0.603 against 0.643 for A0, gap -4.0 points, so P0 (3 points) does not
+hold (decision logged 06:56). The registered rule then calls for the 3-step fallback. The pipeline was restarted at
+07:02 with the configuration of the entry above (fallback removed) and therefore went on to A2. An earlier version
+of this note said that P0 had held; that was wrong and was written before the final numbers were read.
+The author asked for the fallback to be kept. The configuration is back to the registered [1, 3]; the 3-step run
+is to be started after A2 (order has no role in any registered test). Until it has run, A1 is reported as
+"1 step: success rate changed by -4.0 points; P1/P2 shown descriptively; 3-step fallback pending".
