@@ -11,6 +11,7 @@ Settings
     A1  reduced denoising steps (default 1)
     A2  simulated weight quantization of the DiT (default 8-bit), 5 steps
     A3  A1 + A2
+    A4  block skipping: N transformer blocks of the DiT are bypassed (default 4), 5 steps
 
 Outputs in --out (default ~/wam-accel-work/runs/<tag>/):
     rollouts.jsonl                 one line per finished rollout (resume key: rollout_id + setting)
@@ -33,7 +34,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 HF = "nvidia/Cosmos-Policy-LIBERO-Predict2-2B"
-DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1}
+DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5}
 QUANTIZED = {"A2", "A3"}
 NUM_STEPS_WAIT = 10
 # latent sequence: 0 blank, 1 proprio, 2 wrist, 3 primary, 4 action, 5 fut proprio, 6 fut wrist, 7 fut primary, 8 value
@@ -48,6 +49,7 @@ def parse_args():
     ap.add_argument("--out-root", default=os.path.expanduser("~/wam-accel-work/runs"))
     ap.add_argument("--steps", type=int, default=None, help="denoising steps (default by setting)")
     ap.add_argument("--quant-bits", type=int, default=8)
+    ap.add_argument("--skip-blocks", type=int, default=None, help="number of DiT blocks to bypass (A4; default 4)")
     ap.add_argument("--camera-shift", type=float, default=0.0, help="agentview camera shift in metres")
     ap.add_argument("--noise-std", type=float, default=0.0, help="image Gaussian noise std on 0-255 scale")
     ap.add_argument("--limit", type=int, default=None, help="run at most N not-yet-done rollouts")
@@ -103,6 +105,18 @@ def fake_quantize_weights_(net, bits):
                 n_layers += 1
                 n_params += w.numel()
     return n_layers, n_params
+
+
+def skip_blocks_(net, n):
+    """Depth pruning without retraining: bypass n transformer blocks, evenly spread over the middle of the
+    stack. The first and last three blocks and the probe block (middle) are never bypassed."""
+    blocks = net.blocks
+    L = len(blocks)
+    cand = [i for i in range(3, L - 3) if i != L // 2]
+    idx = sorted({cand[int(round(j))] for j in np.linspace(0, len(cand) - 1, n)}) if n > 0 else []
+    for i in idx:
+        blocks[i].forward = lambda x, *a, **k: x
+    return idx
 
 
 class FeatureHook:
@@ -232,6 +246,11 @@ def main():
         n_layers, n_params = fake_quantize_weights_(model.net, args.quant_bits)
         print(f"[runner] quantized {n_layers} weight matrices ({n_params / 1e6:.1f} M params) to {args.quant_bits} bits")
         run_cfg["quantized_layers"], run_cfg["quantized_params"] = n_layers, n_params
+    if args.setting == "A4":
+        n_skip = args.skip_blocks if args.skip_blocks is not None else 4
+        skipped = skip_blocks_(model.net, n_skip)
+        print(f"[runner] bypassing {len(skipped)} of {len(model.net.blocks)} DiT blocks: {skipped}")
+        run_cfg["skipped_blocks"] = skipped
     hook = FeatureHook(model)
     print(f"[runner] feature hook: {hook.where}")
 
@@ -382,7 +401,7 @@ def main():
                 episode_seconds=round(time.time() - ep_t0, 1),
                 peak_mem_gib=round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
                 camera_shift=cam_shift, camera_applied=bool(camera_applied), noise_std=noise_std, steps=steps,
-                quant_bits=run_cfg["quant_bits"], goal=goal_info(env),
+                quant_bits=run_cfg["quant_bits"], skipped_blocks=run_cfg.get("skipped_blocks"), goal=goal_info(env),
                 git_commit=commit, config_sha256=cfg_hash, finished_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             )
             with open(jsonl, "a") as f:
