@@ -17,5 +17,19 @@
   "probe_window": "T",
   "motion_camera": 0,
   "motion_readout": "first_T_mean",
-  "a2_max_ratio": 2.0
+  "a4_skips": [
+    6,
+    4,
+    2
+  ],
+  "order": [
+    "A4",
+    "A1",
+    "A2"
+  ],
+  "rank_by_ratio": [
+    "A2",
+    "A4"
+  ],
+  "max_ratio": 20.0
 }

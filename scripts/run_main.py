@@ -224,10 +224,11 @@ def peek():
     if not a0:
         sys.exit(f"nothing finished yet for tag {TAG}")
     variants = {"A0": "A0"}
-    for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]])):
-        have = [v for v in opts if len(load(v)) >= 10]
+    for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
+                       ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])])):
+        have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
         if have:
-            variants[name] = have[-1]
+            variants[name] = have[-1]   # the option written to most recently
     rows, info = scored(variants)
     by = {}
     for r in rows:
@@ -263,7 +264,7 @@ def peek():
     mixed = sum(1 for c in np.unique(cells) if 0 < yy[cells == c].sum() < (cells == c).sum())
     print(f"  within task = only failure/success pairs from the same task and perturbation ({npairs} pairs from {mixed} of "
           f"{len(np.unique(cells))} cells that contain both outcomes): the cleanest number, free of task and perturbation effects.")
-    for k in [x for x in ("A1", "A2") if x in by]:
+    for k in [x for x in ("A1", "A2", "A4") if x in by]:
         ids = {r["rollout_id"] for r in by[k]}
         sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
         a0c = [r for r in a0r if r["rollout_id"] in ids]
@@ -333,8 +334,12 @@ def main():
     plans = {
         "A1": [(f"A1_{s}step", "A1", ["--steps", str(s)], f"{s} denoising step(s)") for s in CFG["a1_steps"]],
         "A2": [(f"A2_{b}bit", "A2", ["--quant-bits", str(b)], f"{b}-bit simulated quantization") for b in CFG["a2_bits"]],
+        "A4": [(f"A4_skip{k}", "A4", ["--skip-blocks", str(k)], f"{k} of 28 transformer blocks bypassed") for k in CFG.get("a4_skips", [])],
     }
-    for name, options in plans.items():
+    ranked = set(CFG.get("rank_by_ratio", []))
+    max_ratio = CFG.get("max_ratio", 20.0)
+    for name in [n for n in CFG.get("order", ["A1", "A2"]) if plans.get(n)]:
+        options = plans[name]
         # cheap treatment check on the first query of CHECK_N rollouts, strongest-preserving option first
         usable = []
         for variant, setting, extra, label in options:
@@ -349,15 +354,15 @@ def main():
             notes[name] = "uninterpretable: no option changed the actions enough (treatment check failed)"
             decide(name, "no option passes the treatment check", "recorded as uninterpretable, setting skipped")
             continue
-        if name == "A2" and CFG.get("a2_max_ratio"):
-            # most disruptive option that still stays within the allowed action change, then one milder fallback
-            within = sorted([u for u in passing if u[4] <= CFG["a2_max_ratio"]], key=lambda u: -u[4])
-            too_much = [u[3] for u in passing if u[4] > CFG["a2_max_ratio"]]
+        if name in ranked:
+            # drop options that plainly break the policy, then take the most disruptive of the rest and one milder fallback
+            within = sorted([u for u in passing if u[4] <= max_ratio], key=lambda u: -u[4])
+            too_much = [f"{u[3]} (ratio {u[4]:.1f})" for u in passing if u[4] > max_ratio]
             if too_much:
-                decide("A2 selection", f"options whose action change exceeds {CFG['a2_max_ratio']} x A0's sampling spread are excluded",
+                decide(f"{name} selection", f"options whose first-query action change exceeds {max_ratio:g} x A0's sampling spread are treated as broken and excluded",
                        "excluded: " + "; ".join(too_much))
             passing = within[:2] if within else sorted(passing, key=lambda u: u[4])[:1]
-            decide("A2 selection", "run the most disruptive remaining option; one milder fallback if P0 fails",
+            decide(f"{name} selection", "run the most disruptive remaining option; the milder one only if the first is abandoned at the early screen",
                    "order: " + " -> ".join(f"{u[3]} (ratio {u[4]:.2f})" for u in passing))
         # run options in order until P0 holds
         a0_by_id = {r["rollout_id"]: r for r in a0}
@@ -382,6 +387,9 @@ def main():
             chosen[name] = variant
             notes[name] = f"{label}; treatment ratio {ratio:.3f}; success gap {gap:+.1f} points"
             if p0:
+                break
+            if name in ranked:
+                notes[name] += "; P0 does not hold: reported as 'success rate changed', excluded from P1/P2 (no further option run)"
                 break
             if i == len(passing) - 1:
                 notes[name] += "; P0 does not hold: reported as 'success rate changed', excluded from P1/P2"
@@ -438,7 +446,7 @@ def main():
             caught = f"{np.mean(sc[yy] > tau):.2f}" if yy.any() else ""
             sec.append(f"| {pert} | {k}{' (eval)' if k == 'A0' else ''} | {len(g)} | {int(yy.sum())} | {M.auroc(sc, yy):.3f} | {AN.fmt(*cov)} | {caught} |")
     sec.append("")
-    missing = [k for k in ("A1", "A2") if k not in rep["settings"]]
+    missing = [k for k in ("A1", "A2", "A4") if k not in rep["settings"]]
     verdict = ("GO: at least one of P1/P2 holds with the treatment check passed" if go else
                "EXTEND ONCE: point estimates at or above half the thresholds, not yet conclusive (+200 rollouts per setting)" if boundary else
                "STOP: P1 and P2 are both below half the thresholds; write the one-page negative result")

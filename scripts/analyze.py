@@ -52,7 +52,7 @@ def analyze(rows, n_boot=10000, seed=20261217, fit_rows=None):
             "detection_rate": float(np.mean(s[y] > taus[sig])) if y.any() else float("nan"),
         }
 
-    for k in [x for x in ("A1", "A2", "A3") if x in by]:
+    for k in [x for x in ("A1", "A2", "A3", "A4") if x in by]:
         ak = list(by[k].values())
         sr0 = np.mean([r["success"] for r in a0.values()])
         srk = np.mean([r["success"] for r in ak])

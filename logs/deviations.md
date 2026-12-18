@@ -8,3 +8,23 @@
 | 2026-12-18 14:21 | Main run switched to camera shift only: all 30 initial states per task now get the camera perturbation (0.165 m). 61 finished A0 camera rollouts carried over unchanged; 60 finished sensor-noise rollouts are kept in runs/main_A0 and used descriptively only. | Under sensor noise (std 100), A0 success was decided by the task: see the per-task table recorded with this entry in the day report. With outcomes fixed per task there are no success/failure pairs within a task, so that half of the data cannot test a monitor, and its failures are expected to be the same in every setting, which would dilute a failure-type shift. Decided by the author while only A0 was running; no accelerated rollout of the main manifest existed. | The verdict rule is unchanged. Conclusions apply to one perturbation type instead of two. |
 | 2026-12-18 14:40 | A2 ladder extended from {8, 4} bits to {8, 6, 5, 4} bits with a selection rule: after the first-query treatment check on 60 observations, options whose action change exceeds 2.0 x A0's own seed-to-seed spread are excluded; of the rest, the most disruptive is run, with one milder fallback if P0 fails. Added an early screen for any accelerated option that still has a fallback: after its first 60 manifest episodes, it is abandoned if success is more than 15 points below A0 on the same episodes. | Rehearsal (6 episodes, first query, same observation and noise): 8-bit moved actions by 0.28 x the seed spread and left the imagined-change and value signals unchanged (ratio 1.00, rank correlation 1.00); 4-bit moved actions by 38.9 x and broke the policy. The registered ladder had nothing in between, so A2 would have been either a near-identity or a broken model. The rule uses only action change and success rate, never a P1 or P2 outcome. Decided while A0 was still running; no accelerated rollout of the main manifest existed. | The verdict rule is unchanged. A2 now means 'the strongest quantization that keeps the policy working', chosen by a stated rule, not a fixed bit-width. |
 | 2026-12-18 14:40 | Recorded for transparency: at the first query, 1 denoising step changed the imagined-change signal by a factor 0.98 (shift of -0.07 A0 standard deviations, rank correlation 1.00, 6 episodes) and the value by +0.001. | Informal look requested by the author (`scripts/compare_imagination.py`). | None on the rules. It lowers the prior that A1 shifts thresholds; the registered test is unchanged and still decides. |
+
+## 2026-12-18 17:58 — block skipping added as setting A4; option choice by ranked disruption
+
+Made after lock (`prereg-v1`), before any accelerated rollout of the main run existed (A0 at 184/300).
+
+Reason: a 6-episode first-query scout (`scripts/scout.sh`, tag `main_mini`) showed that the registered
+accelerations barely change the policy. Action distance to A0 (A0's own seed spread 0.110): 1 step 0.106,
+8-bit 0.031, 6-bit 0.140, 5-bit 0.577, 4-bit 4.27; block skipping 2/4/6/8 of 28: 0.688, 1.039, 4.17, 4.12.
+Options near 4.2 are broken policies; 5-bit, skip 2 and skip 4 are the only ones in between.
+
+Changes:
+1. New setting A4 (bypass k of 28 transformer blocks, never the first/last 3 or block 14), options k in {6, 4, 2}.
+2. For A2 and A4: options whose first-query action change exceeds 20 x A0's seed spread are excluded as broken;
+   the most disruptive remaining option is run, the next milder one only if the first is abandoned at the
+   60-episode early screen (more than 15 points below A0). This replaces the `a2_max_ratio: 2.0` rule.
+   One full 300-rollout run per family; if P0 fails it is reported as "success rate changed".
+3. Run order A4 -> A1 -> A2. A1 is unchanged from the registration.
+
+Consequence for claims: A1 remains the only confirmatory accelerated setting. A2 (5-bit) and A4 were chosen
+after seeing first-query behaviour (not outcomes) and are reported as exploratory, with this entry cited.
