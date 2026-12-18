@@ -22,12 +22,14 @@ def fmt(p, lo, hi):
     return f"{p:+.3f} [{lo:+.3f}, {hi:+.3f}]"
 
 
-def analyze(rows, n_boot=10000, seed=20261217):
+def analyze(rows, n_boot=10000, seed=20261217, fit_rows=None):
+    """fit_rows: optional A0 fit rollouts to calibrate thresholds on (used by interim peeks, where
+    `rows` holds only the episodes finished so far but thresholds should match the final analysis)."""
     by = {}
     for r in rows:
         by.setdefault(r["setting"], {})[r["rollout_id"]] = r
     a0 = by["A0"]
-    a0_fit = [r for r in a0.values() if r["split"] == "fit"]
+    a0_fit = fit_rows if fit_rows is not None else [r for r in a0.values() if r["split"] == "fit"]
     a0_eval = [r for r in a0.values() if r["split"] == "eval"]
     eval_ids = sorted(r["rollout_id"] for r in a0_eval)
     report = {"A0": {"n_eval": len(a0_eval),

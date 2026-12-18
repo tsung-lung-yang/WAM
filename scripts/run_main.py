@@ -32,6 +32,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--n-boot", type=int, default=10000)
+ap.add_argument("--peek", action="store_true",
+                help="read-only interim snapshot of whatever has finished so far; safe while the main run is going")
 ap.add_argument("--mini", type=int, default=0, metavar="N",
                 help="end-to-end rehearsal on N manifest rows per setting: real model, no gates, no commits")
 args = ap.parse_args()
@@ -212,7 +214,63 @@ def scored(variants):
     return rows, info
 
 
+def peek():
+    """Interim, read-only. Compares each accelerated setting with A0 on the episodes both have finished."""
+    a0 = load("A0")
+    if not a0:
+        sys.exit(f"nothing finished yet for tag {TAG}")
+    variants = {"A0": "A0"}
+    for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]])):
+        have = [v for v in opts if len(load(v)) >= 10]
+        if have:
+            variants[name] = have[-1]
+    rows, info = scored(variants)
+    by = {}
+    for r in rows:
+        by.setdefault(r["setting"], []).append(r)
+    print(f"INTERIM SNAPSHOT {time.strftime('%Y-%m-%d %H:%M')}  tag={TAG}  (not a result: the registered analysis uses all {N_ROWS} rollouts per setting)")
+    for k, v in variants.items():
+        rs = by.get(k, [])
+        print(f"  {k:<3} {v:<12} {len(rs):>3}/{N_ROWS} rollouts, success {success_rate(rs):.3f}, failures {sum(not r['success'] for r in rs)}, "
+              f"tasks covered {len({r['task_id'] for r in rs})}/10")
+    a0r = by["A0"]
+    fit, ev = [r for r in a0r if r["split"] == "fit"], [r for r in a0r if r["split"] == "eval"]
+    yy = np.array([not r["success"] for r in ev])
+    print(f"\nGate 1 - A0 eval so far: {len(ev)} rollouts, {int(yy.sum())} failures (60 needed). AUROC, 0.65 needed. Window T = {info['T']}; probe: {info['probe']}")
+    for sg in SIGNALS:
+        v = np.array([r["scores"][sg] for r in ev])
+        a_ = float("nan") if np.isnan(v).any() or yy.all() or not yy.any() else M.auroc(v, yy)
+        role = "built-in" if sg in BUILTIN else ("probe" if sg == "M-P" else "control")
+        print(f"  {sg:<5}{role:<9} {a_:.3f}  {'eligible' if sg in VERDICT_CANDIDATES and a_ >= 0.65 else ''}")
+    for k in [x for x in ("A1", "A2") if x in by]:
+        ids = {r["rollout_id"] for r in by[k]}
+        sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
+        a0c = [r for r in a0r if r["rollout_id"] in ids]
+        print(f"\n{k} ({variants[k]}) vs A0 on the same {len(ids)} episodes:")
+        print(f"  Gate 2 - success A0 {success_rate(a0c):.3f} vs {k} {success_rate(by[k]):.3f}, gap {100 * (success_rate(by[k]) - success_rate(a0c)):+.1f} points (3 allowed)")
+        ratio, n = treatment_ratio(f"{variants[k]}_check")
+        print(f"  Gate 2 - treatment check ratio {ratio:.3f} on {n} observations (must exceed 0.10)")
+        if not any(r["split"] == "eval" for r in a0c) or sum(not r["success"] for r in by[k]) < 5:
+            print("  too few episodes for the rest")
+            continue
+        rep_ = AN.analyze([dict(r, setting="A0") for r in a0c] + [dict(r, setting="A1") for r in by[k]],
+                          n_boot=min(args.n_boot, 1000), fit_rows=fit)["settings"]["A1"]
+        p1 = rep_.get("P1")
+        if p1:
+            print(f"  P1 failure types: TVD {p1['tvd']:.3f} (0.15 needed), p {p1['p']:.3f}, failures {p1['n_fail_A0']} vs {p1['n_fail_Ak']}")
+            cnt = lambda rs: {t: sum(r["failure_type"] == t for r in rs if not r["success"]) for t in M.FAILURE_TYPES}
+            c0, c1 = cnt(a0c), cnt(by[k])
+            print("     " + "  ".join(f"{t} {c0[t]}->{c1[t]}" for t in M.FAILURE_TYPES))
+        print(f"  Gate 3 / P2 - inherited thresholds (coverage should stay near 0.90):")
+        print(f"     {'signal':<7}{'AUROC here':>11}{'coverage-0.90 [95% CI]':>28}{'caught-failures drop [95% CI]':>34}  P2")
+        for sg, rr in rep_["signals"].items():
+            print(f"     {sg:<7}{rr['auroc']:>11.3f}{AN.fmt(*rr['coverage_minus_target']):>28}{AN.fmt(*rr['detection_drop']):>34}  {rr['P2']}")
+    print("\nInterim numbers move as more tasks finish (episodes run task by task). Do not act on them.")
+
+
 def main():
+    if args.peek:
+        return peek()
     if not args.fake and (CFG.get("camera_shift") is None or CFG.get("noise_std") is None):
         sys.exit("prereg/config.json: camera_shift and noise_std are not set yet (finish calibration first)")
     RUNS.mkdir(parents=True, exist_ok=True)
