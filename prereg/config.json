@@ -10,9 +10,12 @@
   ],
   "a2_bits": [
     8,
+    6,
+    5,
     4
   ],
   "probe_window": "T",
   "motion_camera": 0,
-  "motion_readout": "first_T_mean"
+  "motion_readout": "first_T_mean",
+  "a2_max_ratio": 2.0
 }

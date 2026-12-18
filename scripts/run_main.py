@@ -57,6 +57,7 @@ N_ROWS = sum(1 for _ in csv.DictReader(open(MANIFEST)))
 DECISIONS = (RUNS if SUFFIX else REPO / "logs") / f"auto_decisions{SUFFIX}.md"
 REPORT = (RUNS if SUFFIX else REPO / "reports") / f"pilot_report{SUFFIX}.md"
 CHECK_N = min(60, N_ROWS)  # rollouts used by the first-query treatment check
+SCREEN_N, SCREEN_DROP = 60, 15.0  # early screen for an accelerated option (first rows of the manifest; points of success rate)
 
 
 def log(msg):
@@ -91,10 +92,11 @@ def load(variant):
     return [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
 
 
-def runner(variant, setting, extra, limit=None):
-    """Run (or resume) rollouts for one setting variant."""
+def runner(variant, setting, extra, limit=None, first_n=None):
+    """Run (or resume) rollouts for one setting variant.
+    limit: N rollouts spread over the manifest (treatment check). first_n: the first N manifest rows (early screen)."""
     have = len(load(variant))
-    want = limit if limit is not None else N_ROWS
+    want = limit if limit is not None else (first_n if first_n is not None else N_ROWS)
     if have >= want:
         log(f"{variant}: {have}/{want} already done")
         return
@@ -109,6 +111,8 @@ def runner(variant, setting, extra, limit=None):
            "--camera-shift", str(CFG["camera_shift"]), "--noise-std", str(CFG["noise_std"])] + extra
     if limit is not None:
         cmd += ["--stride", str(max(1, N_ROWS // limit)), "--limit", str(limit - have)]
+    elif first_n is not None:
+        cmd += ["--limit", str(first_n - have)]
     env = dict(os.environ, HF_HUB_DISABLE_XET="1", MUJOCO_GL="egl")
     logf = open(RUNS / f"{TAG}.log", "a")
     p = subprocess.Popen(cmd, cwd=COSMOS, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -130,7 +134,7 @@ def fake_rollouts(variant, setting, extra, want):
     rng = np.random.default_rng(abs(hash(variant)) % 2 ** 31)
     rows = list(csv.DictReader(open(MANIFEST)))
     if want < N_ROWS:
-        rows = rows[:: max(1, N_ROWS // want)][:want]
+        rows = rows[:want] if "--first-chunk-only" not in extra else rows[:: max(1, N_ROWS // want)][:want]
     accel = setting != "A0"
     with open(d / "rollouts.jsonl", "w") as f:
         for r in rows:
@@ -345,8 +349,30 @@ def main():
             notes[name] = "uninterpretable: no option changed the actions enough (treatment check failed)"
             decide(name, "no option passes the treatment check", "recorded as uninterpretable, setting skipped")
             continue
-        # run options in the registered order until P0 holds
+        if name == "A2" and CFG.get("a2_max_ratio"):
+            # most disruptive option that still stays within the allowed action change, then one milder fallback
+            within = sorted([u for u in passing if u[4] <= CFG["a2_max_ratio"]], key=lambda u: -u[4])
+            too_much = [u[3] for u in passing if u[4] > CFG["a2_max_ratio"]]
+            if too_much:
+                decide("A2 selection", f"options whose action change exceeds {CFG['a2_max_ratio']} x A0's sampling spread are excluded",
+                       "excluded: " + "; ".join(too_much))
+            passing = within[:2] if within else sorted(passing, key=lambda u: u[4])[:1]
+            decide("A2 selection", "run the most disruptive remaining option; one milder fallback if P0 fails",
+                   "order: " + " -> ".join(f"{u[3]} (ratio {u[4]:.2f})" for u in passing))
+        # run options in order until P0 holds
+        a0_by_id = {r["rollout_id"]: r for r in a0}
         for i, (variant, setting, extra, label, ratio, _) in enumerate(passing):
+            last = i == len(passing) - 1
+            if not args.mini and not last and N_ROWS > SCREEN_N:
+                # early screen on the first SCREEN_N rows: do not spend hours on an option that plainly breaks the policy
+                runner(variant, setting, extra, first_n=SCREEN_N)
+                part = load(variant)[:SCREEN_N]
+                g = 100 * (success_rate(part) - success_rate([a0_by_id[r["rollout_id"]] for r in part if r["rollout_id"] in a0_by_id]))
+                if g < -SCREEN_DROP:
+                    decide(name, f"early screen: stop an option if success on the first {SCREEN_N} episodes is more than {SCREEN_DROP:.0f} points below A0 on the same episodes",
+                           f"{label}: gap {g:+.1f} points after {len(part)} episodes: abandoned, moving to the next option")
+                    notes[name] = f"{label} abandoned at the early screen (gap {g:+.1f} points on {len(part)} episodes)"
+                    continue
             runner(variant, setting, extra)
             rk = load(variant)
             gap = 100 * (success_rate(rk) - sr0)
