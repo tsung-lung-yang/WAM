@@ -28,3 +28,20 @@ Changes:
 
 Consequence for claims: A1 remains the only confirmatory accelerated setting. A2 (5-bit) and A4 were chosen
 after seeing first-query behaviour (not outcomes) and are reported as exploratory, with this entry cited.
+
+## 2026-12-19 00:06 — run order changed to A1 -> A2 -> A4 (author's decision)
+
+State when decided: A4 (4 of 28 blocks bypassed) had 46 of its first 60 rollouts: 18/46 successes against 30/46 for
+A0 on the same episodes (12 episodes succeed under A0 and fail under A4, none the other way). The early screen
+(more than 15 points below A0 on the first 60) could no longer be passed. The author chose to stop the block-skipping
+family here and run the registered setting (A1, step reduction) and quantization first. Block skipping is moved to the
+end of the order; when it is reached the pipeline finishes the 60-rollout screen of the 4-block option and, if it is
+abandoned as expected, runs the 2-block option. Nothing is deleted. Order has no role in any registered test.
+
+## 2026-12-18 23:52 — hypothesis stated by the author before any phase-level data of an accelerated run was examined
+
+"Under common accelerations (step reduction, quantization) the success rate stays about the same and the monitors look
+unchanged on the whole-episode readout, but they are off in specific phases, in particular grasping (gripper closing
+and early holding); whole-episode averages hide this." To be examined with scripts/phase_analysis.py (view 2: the
+'closing' and 'holding' rows against 'reach'). Exploratory in this pilot; a confirmatory test needs new rollouts.
+At the time of writing, phase_analysis.py had been run on synthetic data only.
