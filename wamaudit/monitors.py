@@ -19,6 +19,11 @@ def readout(v, T, how):
     raise ValueError(how)
 
 
+def value_rise(v, T):
+    v = np.asarray(v, dtype=float)[:T]
+    return float(v[-1] - v[0]) if len(v) > 1 else float("nan")
+
+
 def window_T(rows):
     """Median chunk count of successful rollouts (computed on A0 fit only by the caller)."""
     n = [r["n_chunks"] for r in rows if r["success"] and r["n_chunks"] > 0]
@@ -96,6 +101,8 @@ def score_rows(rows, features, how="first_T_mean", n_pc=16, probe_window="T", mo
             "M-D": readout(r.get("chunk_md", []), T, how),
             "M-A": readout(r.get("chunk_action_var", []), T, how),
             "M-P": float(probe.score(x[None])[0]) if probe is not None and x is not None else float("nan"),
+            # value rise over the window (end minus start): a small rise is failure-like
+            "M-V2": -value_rise(r.get("chunk_value", []), T),
             # little imagined change / little real change = more failure-like
             "M-I": -readout(r.get("chunk_imag", []), T, motion_how),
             "M-R": -readout(r.get("chunk_real", []), T, motion_how),

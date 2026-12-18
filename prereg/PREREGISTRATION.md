@@ -238,6 +238,22 @@ A0 eval AUROC of the main run, not the table above, is the number that counts.
   Candidates: M-V, M-D, M-I (built-in) and M-P (external probe). M-A and M-R are controls and never count.
   This replaces the draft rule that tied all built-in signals to the better of M-V and M-D.
 
+- **A8. Value-rise reading M-V2 (added 2026-12-18, before any main-manifest rollout).**
+  M-V2 = minus (value at chunk T minus value at the first chunk): a value that rises little over the window scores
+  as failure-like. Built-in, gated individually like the others.
+  How it was found: 24 readings of the value series (12 readings x 2 windows) were ranked on L4 + R1 and checked on R2.
+  The reading ranked first on the selection data (largest fall from a previous peak, half window: 0.770) did not
+  hold up (0.520). M-V2 ranked seventh on selection (0.720) and was the only reading that met all three stated
+  criteria on the hold-out: 0.795 overall, 0.673 under camera shift, 0.900 under sensor noise.
+  **Because it was picked for passing the hold-out, the hold-out is no longer independent evidence for it.** It is
+  registered as a candidate whose only real test is A0 eval of the main run; the evidence for it is weaker than for M-I.
+  Related observation, descriptive: under sensor noise, a high value level early in the rollout went with failure
+  (mean value over the first T/2 chunks: AUROC 0.04 on the hold-out, 0.54 under camera shift), which is why level
+  readings fail and a difference reading does not.
+- **A9. Multiplicity.** With four built-in candidates, one probe, two accelerated settings and two P2 directions, "P2
+  holds for at least one signal in at least one setting" has many chances to occur. The report lists every
+  signal x setting result, and a GO that rests on a single P2 cell is flagged as such.
+
 ## Lock
 
 Locked by the tag `prereg-v1` on the commit that contains this text. Later changes go to `logs/deviations.md`.

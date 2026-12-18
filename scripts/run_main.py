@@ -339,6 +339,11 @@ def main():
     verdict = ("GO: at least one of P1/P2 holds with the treatment check passed" if go else
                "EXTEND ONCE: point estimates at or above half the thresholds, not yet conclusive (+200 rollouts per setting)" if boundary else
                "STOP: P1 and P2 are both below half the thresholds; write the one-page negative result")
+    cells = [(k, sg) for k, res in rep["settings"].items() if res["P0_holds"] and res["interpretable"]
+             for sg, rr in res["signals"].items() if sg in signals and (rr["P2"] or rr["P2b"])]
+    p1_any = any(res.get("P1", {}).get("holds") and res["P0_holds"] for res in rep["settings"].values())
+    if go and not p1_any and len(cells) == 1:
+        verdict += f" [note: rests on a single P2 cell, {cells[0][1]} in {cells[0][0]}; see multiplicity caveat A9]"
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text("\n".join([
         "# Pilot report", "", f"Generated {time.strftime('%Y-%m-%d %H:%M')}. Readout: {info['readout']}, window T = {info['T']} chunks. Probe: {info['probe']}.",
