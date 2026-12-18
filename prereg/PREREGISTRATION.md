@@ -259,8 +259,19 @@ A0 eval AUROC of the main run, not the table above, is the number that counts.
   strengths carry roughly +/- 10 points of uncertainty, and a rate somewhat below 50% only adds failures.
   The upper bound stays because above about 70% the eval set has fewer than 60 failures. A rate between 35% and
   50% is logged as below target and the run continues.
-- **A11. What "N denoising steps" means here.** The sampler performs N solver steps and then one final denoising
-  evaluation, so N steps cost N + 1 network evaluations (A0: 6, A1 with 1 step: 2). Measured query time 1.98 s vs 1.21 s.
+- **A11. What "N denoising steps" means in this model, and the A1 ladder (corrected 2026-12-18 after the rehearsal).**
+  Cosmos Policy uses its own sampler (`cosmos_policy/modules/cosmos_sampler.py`). A request for N >= 3 steps runs
+  N - 1 solver steps plus one final denoising evaluation: N network evaluations. A request for 1 step is a single
+  evaluation at the highest noise level. **A request for 2 steps is reduced to the same single evaluation**, so
+  "1 step" and "2 steps" are the same computation. The rehearsal confirmed it: their first action chunks were
+  identical on all 6 episodes (distance 0.0000).
+  Therefore: A0 = 5 evaluations (official default); A1 = 1 evaluation; the fallback if P0 fails for A1 is
+  **3 steps** (the smallest setting that differs from 1), not 2 as written in section 11a and in the draft.
+  Measured query time: about 2.0 s (A0) vs 1.2-1.5 s (A1); roughly 1 s per query is fixed overhead.
+- **A12. Rehearsal (6 episodes per setting, not part of any result).** First-query action distance to A0, same
+  episode and same initial noise, in units of A0's own distance between two noise seeds (0.110):
+  1 evaluation 0.97; 8-bit simulated quantization 0.28; 4-bit 38.9. The 4-bit fallback for A2 is therefore expected
+  to break the policy and fail P0; it stays in the ladder as registered, but A2 effectively has no usable fallback.
 
 ## Lock
 
