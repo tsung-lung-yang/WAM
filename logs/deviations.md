@@ -66,3 +66,9 @@ rollouts the 1-step gap was -3.2 points, on the boundary. The author chose not t
 3-step option: its first-query action change is 0.76 x A0's own seed spread (60 observations), i.e. indistinguishable
 from A0, and the 1-step monitors were already essentially unchanged. If the final 1-step gap exceeds 3 points, A1 is
 reported as "P0 not met by 0.x points; P1/P2 shown descriptively", and the 3-step fallback as "not run".
+
+## 2026-12-19 07:05 — note: the 3-step fallback stays as registered
+
+A change that would have skipped the registered 3-step fallback (prepared at 07:02) was withdrawn at the author's
+request before it took effect. The pipeline moved from A1 (1 step) to A2 at 07:02 under the registered rules, which
+means P0 held for 1 step and the fallback was not triggered.
