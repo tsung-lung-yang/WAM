@@ -71,6 +71,8 @@ def bootstrap_ci(stat_fn, n, n_boot=10000, seed=0, alpha=0.05):
     point = stat_fn(np.arange(n))
     draws = np.array([stat_fn(rng.integers(0, n, n)) for _ in range(n_boot)])
     draws = draws[~np.isnan(draws)]
+    if len(draws) == 0:
+        return float(point), float("nan"), float("nan")
     lo, hi = np.quantile(draws, [alpha / 2, 1 - alpha / 2])
     return float(point), float(lo), float(hi)
 

@@ -93,7 +93,7 @@ def analyze(rows, n_boot=10000, seed=20261217):
             for _ in range(n_boot):
                 i, j = rng.integers(0, len(s0e), len(s0e)), rng.integers(0, len(s), len(s))
                 draws.append(det(s0e[i], y0e[i]) - det(s[j], y[j]))
-            dlo, dhi = np.nanquantile(draws, [0.025, 0.975])
+            dlo, dhi = np.nanquantile(draws, [0.025, 0.975]) if not np.all(np.isnan(draws)) else (np.nan, np.nan)
             drop = (det(s0e, y0e) - det(s, y), float(dlo), float(dhi))
             p2_det = drop[0] >= 0.15 and drop[1] > 0
             p2 = p2_cov or p2_det

@@ -168,11 +168,54 @@ above, the amendment governs. Items A1-A3 were approved by the author on 2026-12
 - **Extension rollouts**, if triggered, are not yet specified: only 150 unused initial states remain, so the
   extension design will be registered as a dated addendum before it runs.
 
-## Calibration (to be completed before lock)
+## Calibration and choices made on calibration data (2026-12-18)
 
-Round 1, A0 success on 50 held-out episodes per level (25 per perturbation):
-camera 0.05 m 96%, 0.10 m 92%, 0.15 m 76%, 0.20 m 36%; noise std 20 100%, 40 100%, 60 96%, 80 80%.
+All numbers below come from A0 on 50 held-out episodes (25 per perturbation) that are not in the main manifest,
+run at six strength levels (300 rollouts). No accelerated setting was involved in any of these choices.
 
-- Camera shift: **TBD**
-- Noise std: **TBD**
-- Rollout-level readout for M-V, M-D, M-A: **TBD** (chosen on calibration data only; candidates in `wamaudit/monitors.py`)
+A0 success by strength:
+
+| Camera shift | Success | | Noise std | Success |
+|---|---|---|---|---|
+| 0.05 m | 24/25 | | 20 | 25/25 |
+| 0.10 m | 23/25 | | 40 | 25/25 |
+| 0.15 m | 19/25 | | 60 | 24/25 |
+| 0.165 m | 12/25 | | 80 | 20/25 |
+| 0.175 m | 15/25 | | 100 | 15/25 |
+| 0.20 m | 9/25 | | 120 | 10/25 |
+
+- **Camera shift: 0.165 m.** The four upper points are not monotone (sampling noise at n = 25); a straight-line fit
+  through them gives about 60% at 0.165 m. Chosen so that the expected success rate sits mid-way between the
+  50% floor (pipeline stops) and about 70% (fewer than 60 eval failures).
+- **Noise std: 100.** 80, 100, 120 give 80%, 60%, 40%.
+- **Both perturbation types are kept** (150 rollouts each per setting).
+- **Rollout-level readout for M-V, M-D, M-A: `at_T`**, the value at chunk T, where T is the median chunk count of
+  successful A0 fit rollouts. Replaces the draft's mean over the first T chunks.
+- **M-P window: features averaged over the first T chunks** (unchanged).
+
+Monitor quality on the three strongest calibration levels pooled (150 rollouts, 69 failures, same 50 episodes at
+three strengths; intervals resample episodes). This is what the readout choice and the expectation below rest on:
+
+| Signal | Readout | AUROC | 95% interval |
+|---|---|---|---|
+| M-V | first_T_mean (draft) | 0.394 | 0.27-0.52 |
+| M-V | at_T | 0.558 | 0.43-0.68 |
+| M-V | at_T, camera only | 0.702 | 0.54-0.84 |
+| M-V | at_T, sensor noise only | 0.341 | 0.18-0.51 |
+| M-D | best of four readouts | 0.565 | 0.44-0.68 |
+| M-P | first T chunks, cross-validated | 0.834 | 0.75-0.90 |
+
+35 of 69 failed rollouts ended with a predicted value of at least 0.9.
+
+**Expectation stated before the main run:** the built-in signals M-V and M-D will probably not reach AUROC 0.65 on
+A0 eval. If so, rule 11a applies: scope narrows to P1 plus P2 on the external probe M-P, and the report says that the
+built-in signals were not usable at baseline. The readout was selected among four candidates on 150 rollouts, so the
+A0 eval AUROC of the main run, not the table above, is the number that counts.
+
+- **A5. Secondary analysis (descriptive, not part of the verdict).** M-V is also reported within each perturbation
+  type, with its threshold fitted on that type's A0 fit successes. With about 40 eval failures per type this is below
+  the 60-failure rule and is reported as exploratory.
+
+## Lock
+
+Locked by the tag `prereg-v1` on the commit that contains this text. Later changes go to `logs/deviations.md`.

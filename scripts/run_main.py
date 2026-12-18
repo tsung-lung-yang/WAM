@@ -31,17 +31,29 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--n-boot", type=int, default=10000)
+ap.add_argument("--mini", type=int, default=0, metavar="N",
+                help="end-to-end rehearsal on N manifest rows per setting: real model, no gates, no commits")
 args = ap.parse_args()
 
 CFG = json.loads((REPO / "prereg" / "config.json").read_text())
-TAG = CFG["tag"] + ("_fake" if args.fake else "")
+SUFFIX = ("_mini" if args.mini else "") + ("_fake" if args.fake else "")
+TAG = CFG["tag"] + SUFFIX
 RUNS = Path(os.path.expanduser("~/wam-accel-work/runs"))
 COSMOS = Path(os.path.expanduser("~/wam-accel-work/cosmos-policy"))
 MANIFEST = REPO / "prereg" / "manifest.csv"
+if args.mini:
+    _rows = list(csv.DictReader(open(MANIFEST)))
+    _rows = _rows[:: max(1, len(_rows) // args.mini)][: args.mini]
+    RUNS.mkdir(parents=True, exist_ok=True)
+    MANIFEST = RUNS / f"{TAG}_manifest.csv"
+    with open(MANIFEST, "w", newline="") as _f:
+        _w = csv.DictWriter(_f, fieldnames=list(_rows[0].keys()))
+        _w.writeheader()
+        _w.writerows(_rows)
 N_ROWS = sum(1 for _ in csv.DictReader(open(MANIFEST)))
-DECISIONS = REPO / "logs" / ("auto_decisions_fake.md" if args.fake else "auto_decisions.md")
-REPORT = REPO / "reports" / ("pilot_report_fake.md" if args.fake else "pilot_report.md")
-CHECK_N = 60  # rollouts used by the first-query treatment check
+DECISIONS = (RUNS if SUFFIX else REPO / "logs") / f"auto_decisions{SUFFIX}.md"
+REPORT = (RUNS if SUFFIX else REPO / "reports") / f"pilot_report{SUFFIX}.md"
+CHECK_N = min(60, N_ROWS)  # rollouts used by the first-query treatment check
 
 
 def log(msg):
@@ -60,7 +72,7 @@ def decide(stage, rule, outcome):
 
 
 def commit(msg):
-    if args.fake or args.dry_run:
+    if args.fake or args.dry_run or args.mini:
         return
     subprocess.run(["git", "-C", str(REPO), "add", "logs", "reports"], check=False)
     subprocess.run(["git", "-C", str(REPO), "commit", "-q", "-m", msg], check=False)
@@ -90,6 +102,7 @@ def runner(variant, setting, extra, limit=None):
         return fake_rollouts(variant, setting, extra, want)
     cmd = ["uv", "run", "--extra", "cu128", "--group", "libero", "--python", "3.10", "python",
            str(REPO / "runner" / "rollout.py"), "--setting", setting, "--tag", f"{TAG}_{variant}",
+           "--manifest", str(MANIFEST),
            "--camera-shift", str(CFG["camera_shift"]), "--noise-std", str(CFG["noise_std"])] + extra
     if limit is not None:
         cmd += ["--stride", str(max(1, N_ROWS // limit)), "--limit", str(limit - have)]
@@ -207,7 +220,7 @@ def main():
     a0 = load("A0")
     sr0, nf0 = success_rate(a0), sum(not r["success"] for r in a0)
     log(f"A0 success {sr0:.3f}, failures {nf0}")
-    if not 0.50 <= sr0 <= 0.80:
+    if not args.mini and not 0.50 <= sr0 <= 0.80:
         decide("A0", "A0 success rate must be in 50-80%", f"{sr0:.3f} is outside: STOP, recalibrate perturbations")
         commit("Pilot: A0 outside calibrated success range, stopped")
         sys.exit(3)
@@ -290,6 +303,27 @@ def main():
                 go |= r["P2"] or r["P2b"]
                 boundary |= abs(c[0]) >= 0.075 or d[0] <= -0.025 or r["detection_drop"][0] >= 0.075
         lines.append("")
+    # Secondary, descriptive: M-V within each perturbation type (threshold from that type's A0 fit successes)
+    sec = ["## Secondary (descriptive): value head by perturbation type", "",
+           "Underpowered by design; not part of the verdict.", "",
+           "| Perturbation | Setting | Rollouts | Failures | M-V AUROC | Coverage minus 0.90 [95% CI] | Failures caught |",
+           "|---|---|---|---|---|---|---|"]
+    for pert in sorted({r["perturbation"] for r in rows}):
+        sub = [r for r in rows if r["perturbation"] == pert and not np.isnan(r["scores"]["M-V"])]
+        cal = [r["scores"]["M-V"] for r in sub if r["setting"] == "A0" and r["split"] == "fit" and r["success"]]
+        if len(cal) < 5:
+            continue
+        tau = M.conformal_threshold(cal, 0.90)
+        for k in sorted({r["setting"] for r in sub}):
+            g = [r for r in sub if r["setting"] == k and (k != "A0" or r["split"] == "eval")]
+            sc = np.array([r["scores"]["M-V"] for r in g])
+            yy = np.array([not r["success"] for r in g])
+            if len(g) == 0 or yy.all():
+                continue
+            cov = M.bootstrap_ci(lambda i: M.coverage(sc[i][~yy[i]], tau) - 0.90, len(g), min(args.n_boot, 2000), 0)
+            caught = f"{np.mean(sc[yy] > tau):.2f}" if yy.any() else ""
+            sec.append(f"| {pert} | {k}{' (eval)' if k == 'A0' else ''} | {len(g)} | {int(yy.sum())} | {M.auroc(sc, yy):.3f} | {AN.fmt(*cov)} | {caught} |")
+    sec.append("")
     missing = [k for k in ("A1", "A2") if k not in rep["settings"]]
     verdict = ("GO: at least one of P1/P2 holds with the treatment check passed" if go else
                "EXTEND ONCE: point estimates at or above half the thresholds, not yet conclusive (+200 rollouts per setting)" if boundary else
@@ -303,7 +337,7 @@ def main():
         f"Built-in signals {'usable' if builtin_ok else 'NOT usable'} on A0 eval (M-V {auc['M-V']:.3f}, M-D {auc['M-D']:.3f}; probe M-P {auc['M-P']:.3f}).",
         *(f"{k}: {notes[k]}" for k in missing if k in notes), "",
         "One model, one benchmark: this decides whether to continue, it is not a paper-level claim.", "",
-        "## Settings", "", *lines,
+        "## Settings", "", *lines, *sec,
         "## Raw numbers", "", "```json", json.dumps(rep, indent=1, default=float), "```", ""]))
     decide("final", "decision rule (pre-registration section 3)", verdict)
     commit("Pilot: final report")
