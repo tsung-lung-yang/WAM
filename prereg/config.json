@@ -12,5 +12,7 @@
     8,
     4
   ],
-  "probe_window": "T"
+  "probe_window": "T",
+  "motion_camera": 0,
+  "motion_readout": "first_T_mean"
 }

@@ -19,7 +19,9 @@ NPZ arrays (C = chunks)
 import json
 from pathlib import Path
 
-SIGNALS = ["M-V", "M-D", "M-P", "M-A"]
+SIGNALS = ["M-V", "M-D", "M-I", "M-P", "M-A", "M-R"]
+BUILTIN = ["M-V", "M-D", "M-I"]      # read from the model's own outputs
+VERDICT_CANDIDATES = BUILTIN + ["M-P"]  # M-A and M-R are controls
 SETTINGS = ["A0", "A1", "A2", "A3"]
 REQUIRED = ["rollout_id", "setting", "task_id", "perturbation", "init_state_id",
             "split", "success", "scores"]

@@ -25,6 +25,23 @@ def window_T(rows):
     return int(np.median(n)) if n else 16
 
 
+def motion_chunks(z, cam=0):
+    """Per-chunk latent change magnitudes for one camera (0 = wrist, 1 = third-person).
+    imagined[c] = RMS(predicted next observation - current observation)   (length C)
+    real[c]     = RMS(next observation - current observation)             (length C - 1)"""
+    try:
+        P = np.asarray(z["pred_latent"], dtype=np.float32)
+        O = np.asarray(z["obs_latent"], dtype=np.float32)
+        if P.ndim != 5 or len(P) == 0 or P.shape != O.shape:
+            return [], []
+        ax = (1, 2, 3)
+        imag = np.sqrt(np.mean(np.square(P[:, :, cam] - O[:, :, cam]), axis=ax))
+        real = np.sqrt(np.mean(np.square(O[1:, :, cam] - O[:-1, :, cam]), axis=ax)) if len(O) > 1 else np.zeros(0)
+        return imag.tolist(), real.tolist()
+    except Exception:
+        return [], []
+
+
 class Probe:
     """Standardise -> PCA -> L2 logistic regression (Newton). numpy only."""
 
@@ -53,7 +70,7 @@ class Probe:
         return np.c_[A / self.s, np.ones(len(A))] @ self.w
 
 
-def score_rows(rows, features, how="first_T_mean", n_pc=16, probe_window="T"):
+def score_rows(rows, features, how="first_T_mean", n_pc=16, probe_window="T", motion_how="first_T_mean"):
     """rows: rollouts.jsonl dicts for all settings. features: key -> [C, D] array or None,
     key = (rollout_id, setting). Fits T and the probe on A0 fit only. Returns (T, info)
     and writes r["scores"] in place."""
@@ -79,5 +96,8 @@ def score_rows(rows, features, how="first_T_mean", n_pc=16, probe_window="T"):
             "M-D": readout(r.get("chunk_md", []), T, how),
             "M-A": readout(r.get("chunk_action_var", []), T, how),
             "M-P": float(probe.score(x[None])[0]) if probe is not None and x is not None else float("nan"),
+            # little imagined change / little real change = more failure-like
+            "M-I": -readout(r.get("chunk_imag", []), T, motion_how),
+            "M-R": -readout(r.get("chunk_real", []), T, motion_how),
         }
     return T, info

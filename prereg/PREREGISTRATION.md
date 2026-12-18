@@ -216,6 +216,28 @@ A0 eval AUROC of the main run, not the table above, is the number that counts.
   type, with its threshold fitted on that type's A0 fit successes. With about 40 eval failures per type this is below
   the 60-failure rule and is reported as exploratory.
 
+- **A6. Imagined-motion signal M-I and control M-R (added 2026-12-18, before any main-manifest rollout).**
+  M-I = minus the RMS latent distance between the predicted next wrist-camera observation and the current
+  wrist-camera observation, averaged over the first T chunks: the model imagining little change scores as
+  failure-like. It is read from the model's own outputs, needs no future observation, and counts as a built-in signal.
+  M-R = the same with the real next observation in place of the predicted one. It uses no imagination and is a
+  control: M-I is interesting only to the extent that it is not just M-R.
+  How it was found: 54 variants (6 measures x 3 camera sets x 3 readouts) were scored on calibration levels
+  L4 + R1 (100 rollouts, 41 failures) and checked on R2 (50 rollouts, 28 failures), with AUROC stratified by
+  perturbation type. The variant with the largest deviation from 0.5 on the selection data is the one registered:
+
+  | Signal | Selection AUROC | Hold-out AUROC | Hold-out, camera | Hold-out, sensor noise |
+  |---|---|---|---|---|
+  | M-I (wrist, first T chunks) | 0.816 | 0.860 | 0.744 | 0.960 |
+  | M-R (wrist, first T chunks) | 0.739 | 0.730 | 0.788 | 0.680 |
+  | draft M-D (both cameras, at T) | 0.488 | 0.460 | | |
+
+  The hold-out reuses the selection episodes at a different strength, so it is a weak check; the A0 eval AUROC of
+  the main run is the number that counts. No intervals were computed for this table.
+- **A7. Signals are gated individually.** A signal counts towards P2 only if its own AUROC on A0 eval is at least 0.65.
+  Candidates: M-V, M-D, M-I (built-in) and M-P (external probe). M-A and M-R are controls and never count.
+  This replaces the draft rule that tied all built-in signals to the better of M-V and M-D.
+
 ## Lock
 
 Locked by the tag `prereg-v1` on the commit that contains this text. Later changes go to `logs/deviations.md`.

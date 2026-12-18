@@ -25,7 +25,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 import analyze as AN  # noqa: E402
 from wamaudit import metrics as M  # noqa: E402
 from wamaudit.failures import classify_failure, extract_features  # noqa: E402
-from wamaudit.monitors import score_rows  # noqa: E402
+from wamaudit.monitors import motion_chunks, score_rows  # noqa: E402
+from wamaudit.schema import BUILTIN, SIGNALS, VERDICT_CANDIDATES  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
@@ -146,7 +147,10 @@ def fake_rollouts(variant, setting, extra, want):
                 pos[50:60, 1] = [0.02, 0, 0]
                 cmd[52:60] = 1
             eef = np.cumsum(np.full((T, 3), 0.001, np.float32), axis=0)
+            O = np.cumsum(rng.normal(0, 0.02 if fail else 0.08, (n, 2, 2, 4, 4)), 0)
+            Pl = O + rng.normal(0, (0.03 if fail else 0.09) * (0.6 if accel else 1.0), O.shape)
             np.savez(d / "arrays" / f"{r['rollout_id']}__{setting}.npz", actions=a, features=feats,
+                     pred_latent=Pl.astype(np.float16), obs_latent=O.astype(np.float16),
                      obj_names=np.array(["mug_1_pos", "mug_1_to_robot0_eef_pos"]), obj_pos=pos, gripper_cmd=cmd, eef_pos=eef)
             f.write(json.dumps(dict(
                 rollout_id=r["rollout_id"], setting=setting, split=r["split"], task_id=int(r["task_id"]),
@@ -195,6 +199,7 @@ def scored(variants):
             z = arrays(variant, r)
             feats[(r["rollout_id"], name)] = z["features"] if z is not None and "features" in z.files else None
             r["failure_type"] = None
+            r["chunk_imag"], r["chunk_real"] = motion_chunks(z, cam=CFG.get("motion_camera", 0)) if z is not None else ([], [])
             if not r["success"]:
                 try:
                     r["failure_type"] = classify_failure(extract_features(r["goal"], z))
@@ -202,7 +207,8 @@ def scored(variants):
                     r["failure_type"] = "other"
             rows.append(r)
     T, info = score_rows(rows, feats, how=CFG["readout"], n_pc=CFG.get("probe_pcs", 16),
-                         probe_window=CFG.get("probe_window", "T"))
+                         probe_window=CFG.get("probe_window", "T"),
+                         motion_how=CFG.get("motion_readout", "first_T_mean"))
     return rows, info
 
 
@@ -227,11 +233,16 @@ def main():
     rows, info = scored({"A0": "A0"})
     ev = [r for r in rows if r["split"] == "eval"]
     y = np.array([not r["success"] for r in ev])
-    auc = {s: M.auroc(np.array([r["scores"][s] for r in ev]), y) for s in ("M-V", "M-D", "M-P", "M-A")}
-    builtin_ok = max(auc["M-V"], auc["M-D"]) >= 0.65
-    decide("A0 monitors", "built-in signals need AUROC >= 0.65 on A0 eval",
-           f"M-V {auc['M-V']:.3f}, M-D {auc['M-D']:.3f}, M-P {auc['M-P']:.3f}, M-A {auc['M-A']:.3f}: "
-           + ("built-in signals usable" if builtin_ok else "built-in signals NOT usable; scope narrowed to P1 + external probe"))
+    def _auc(sig):
+        v = np.array([r["scores"][sig] for r in ev])
+        return float("nan") if np.isnan(v).any() else M.auroc(v, y)
+
+    auc = {s: _auc(s) for s in SIGNALS}
+    eligible = [s for s in VERDICT_CANDIDATES if auc[s] >= 0.65]
+    builtin_ok = any(s in eligible for s in BUILTIN)
+    decide("A0 monitors", "a signal counts for P2 only if its own AUROC on A0 eval is >= 0.65",
+           ", ".join(f"{s} {auc[s]:.3f}" for s in SIGNALS) + f": eligible = {eligible or 'none'}"
+           + ("" if builtin_ok else "; no built-in signal usable, scope narrowed to P1 + external probe"))
     commit(f"Pilot: A0 complete ({len(a0)} rollouts, success {sr0:.3f})")
 
     chosen = {"A0": "A0"}
@@ -275,7 +286,7 @@ def main():
     # ---- Stage 7: analysis and verdict -------------------------------------------------
     rows, info = scored(chosen)
     rep = AN.analyze(rows, n_boot=args.n_boot)
-    signals = ["M-V", "M-D", "M-P"] if builtin_ok else ["M-P"]
+    signals = eligible
     go, boundary, lines = False, False, []
     for k, res in rep["settings"].items():
         valid_p1 = res["P0_holds"]                             # the 60-failure rule only limits AUROC conclusions
@@ -334,7 +345,7 @@ def main():
         f"Perturbations: camera shift {CFG['camera_shift']} m, image noise std {CFG['noise_std']}.", "",
         f"## Verdict\n\n**{verdict}**", "",
         f"A0: eval rollouts {rep['A0']['n_eval']}, eval failures {rep['A0']['n_fail_eval']}, eval success {rep['A0']['success_rate']:.3f}.",
-        f"Built-in signals {'usable' if builtin_ok else 'NOT usable'} on A0 eval (M-V {auc['M-V']:.3f}, M-D {auc['M-D']:.3f}; probe M-P {auc['M-P']:.3f}).",
+        "A0 eval AUROC: " + ", ".join(f"{k} {v:.3f}" for k, v in auc.items()) + f". Signals eligible for P2: {eligible or 'none'}.",
         *(f"{k}: {notes[k]}" for k in missing if k in notes), "",
         "One model, one benchmark: this decides whether to continue, it is not a paper-level claim.", "",
         "## Settings", "", *lines, *sec,
