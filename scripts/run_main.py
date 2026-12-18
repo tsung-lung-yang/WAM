@@ -237,11 +237,22 @@ def peek():
     fit, ev = [r for r in a0r if r["split"] == "fit"], [r for r in a0r if r["split"] == "eval"]
     yy = np.array([not r["success"] for r in ev])
     print(f"\nGate 1 - A0 eval so far: {len(ev)} rollouts, {int(yy.sum())} failures (60 needed). AUROC, 0.65 needed. Window T = {info['T']}; probe: {info['probe']}")
+    perts = sorted({r["perturbation"] for r in ev})
+    pm = {p: np.array([r["perturbation"] == p for r in ev]) for p in perts}
+    print("  eval failures by perturbation: " + ", ".join(f"{p} {int(yy[pm[p]].sum())}/{int(pm[p].sum())}" for p in perts))
+    print(f"  {'':<14} {'pooled':>7}  {'':<9}" + "".join(f"{p:>14}" for p in perts) + f"{'stratified':>12}")
     for sg in SIGNALS:
         v = np.array([r["scores"][sg] for r in ev])
-        a_ = float("nan") if np.isnan(v).any() or yy.all() or not yy.any() else M.auroc(v, yy)
+        bad = np.isnan(v).any()
+        a_ = float("nan") if bad or yy.all() or not yy.any() else M.auroc(v, yy)
         role = "built-in" if sg in BUILTIN else ("probe" if sg == "M-P" else "control")
-        print(f"  {sg:<5}{role:<9} {a_:.3f}  {'eligible' if sg in VERDICT_CANDIDATES and a_ >= 0.65 else ''}")
+        per = {p: (float("nan") if bad else M.auroc(v[pm[p]], yy[pm[p]])) for p in perts}
+        w = {p: int(yy[pm[p]].sum()) for p in perts if not np.isnan(per[p])}
+        strat = sum(per[p] * w[p] for p in w) / sum(w.values()) if w and sum(w.values()) else float("nan")
+        print(f"  {sg:<5}{role:<9} {a_:>7.3f}  {'eligible' if sg in VERDICT_CANDIDATES and a_ >= 0.65 else '':<9}"
+              + "".join(f"{per[p]:>14.3f}" for p in perts) + f"{strat:>12.3f}")
+    print("  pooled = the registered gate. stratified = failure-weighted mean of the within-perturbation AUROCs (descriptive):")
+    print("  if pooled is much higher than stratified, the signal is partly telling the two perturbation types apart.")
     for k in [x for x in ("A1", "A2") if x in by]:
         ids = {r["rollout_id"] for r in by[k]}
         sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
