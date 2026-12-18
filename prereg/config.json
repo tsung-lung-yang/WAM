@@ -1,5 +1,5 @@
 {
-  "tag": "main",
+  "tag": "cam",
   "camera_shift": 0.165,
   "noise_std": 100,
   "readout": "at_T",

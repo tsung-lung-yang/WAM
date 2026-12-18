@@ -1,0 +1,8 @@
+date: 2026-12-17T22:26:40+08:00
+NVIDIA GeForce RTX 4080 Laptop GPU, 12282 MiB, 592.82
+Cloning into 'cosmos-policy'...
+cosmos-policy commit: 18a2accadf4e7a3531e56754102af5a24d2316da
+A new version of huggingface_hub (2.8.0) is available! You are using version 1.4.1.
+To update, run: pip install -U huggingface_hub
+
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files:  17%|█▋        | 1/6 [00:00<00:03,  1.39it/s]
