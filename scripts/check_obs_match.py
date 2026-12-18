@@ -63,5 +63,24 @@ if bad_all:
     allr = [x[2] for x in a0.values()]
     print(f"A0 overall: {len(allr)} rollouts from {min(r.get('finished_at','') for r in allr)} to {max(r.get('finished_at','') for r in allr)}; "
           f"commits: {sorted({str(r.get('git_commit','?'))[:7] for r in allr})}")
+    # how big is the difference? RMS per camera, against the RMS between two different episodes of the same task
+    v = checks[0]
+    b = load(v)
+    rms = lambda x, y, c: float(np.sqrt(np.mean((x[:, c] - y[:, c]) ** 2)))
+    print(f"\nsize of the difference (RMS over the latent; using {v}). 'other episode' = A0 vs a different episode of the same task")
+    print(f"  {'task':<6}{'differing':>10}{'wrist':>9}{'third':>9} | {'other episode: wrist':>21}{'third':>9}")
+    tasks = sorted({i[:3] for i in a0})
+    for t in tasks:
+        ids = sorted(i for i in a0 if i.startswith(t) and i in b)
+        bad = [i for i in ids if i in bad_all]
+        allt = sorted(i for i in a0 if i.startswith(t))
+        oth = [(allt[k], allt[k + 1]) for k in range(0, min(len(allt) - 1, 20), 2)]
+        ow = np.mean([rms(a0[x][0], a0[y][0], 0) for x, y in oth]) if oth else float("nan")
+        o3 = np.mean([rms(a0[x][0], a0[y][0], 1) for x, y in oth]) if oth else float("nan")
+        if bad:
+            w = np.mean([rms(a0[i][0], b[i][0], 0) for i in bad]); th = np.mean([rms(a0[i][0], b[i][0], 1) for i in bad])
+            print(f"  {t:<6}{len(bad):>4}/{len(ids):<5}{w:>9.3f}{th:>9.3f} | {ow:>21.3f}{o3:>9.3f}")
+        else:
+            print(f"  {t:<6}{0:>4}/{len(ids):<5}{'-':>9}{'-':>9} | {ow:>21.3f}{o3:>9.3f}")
 else:
     print("\nall first observations match: the pairing holds")
