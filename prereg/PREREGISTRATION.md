@@ -254,6 +254,14 @@ A0 eval AUROC of the main run, not the table above, is the number that counts.
   holds for at least one signal in at least one setting" has many chances to occur. The report lists every
   signal x setting result, and a GO that rests on a single P2 cell is flagged as such.
 
+- **A10. Success-rate range for the main run.** The pipeline stops after A0 only if A0 success is outside 35-80%
+  (the draft said 50-80%). The 50-80% band was the calibration target; with 25 episodes per cell the calibrated
+  strengths carry roughly +/- 10 points of uncertainty, and a rate somewhat below 50% only adds failures.
+  The upper bound stays because above about 70% the eval set has fewer than 60 failures. A rate between 35% and
+  50% is logged as below target and the run continues.
+- **A11. What "N denoising steps" means here.** The sampler performs N solver steps and then one final denoising
+  evaluation, so N steps cost N + 1 network evaluations (A0: 6, A1 with 1 step: 2). Measured query time 1.98 s vs 1.21 s.
+
 ## Lock
 
 Locked by the tag `prereg-v1` on the commit that contains this text. Later changes go to `logs/deviations.md`.
