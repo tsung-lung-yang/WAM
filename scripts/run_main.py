@@ -168,7 +168,7 @@ def fake_rollouts(variant, setting, extra, want):
 
 def arrays(variant, r):
     try:
-        return np.load(run_dir(variant) / "arrays" / f"{r['rollout_id']}__{r['setting']}.npz")
+        return np.load(run_dir(variant) / "arrays" / f"{r['rollout_id']}__{r.get('file_setting', r['setting'])}.npz")
     except Exception:
         return None
 
@@ -201,7 +201,7 @@ def scored(variants):
     rows, feats = [], {}
     for name, variant in variants.items():
         for r in load(variant):
-            r = dict(r, setting=name)
+            r = dict(r, setting=name, file_setting=r["setting"])   # arrays are stored under the runner's setting name
             z = arrays(variant, r)
             feats[(r["rollout_id"], name)] = z["features"] if z is not None and "features" in z.files else None
             r["failure_type"] = None
@@ -227,7 +227,8 @@ def peek():
     for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
                        ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])]),
                        ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", [])]),
-                       ("A7", [f"A7_c{k}" for k in CFG.get("a7_blocks", [])])):
+                       ("A7", [f"A7_c{k}" for k in CFG.get("a7_blocks", [])]),
+                       ("A8", [f"A5_res{k}" for k in CFG.get("a8_res", [])])):
         have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
         if have:
             variants[name] = have[-1]   # the option written to most recently
@@ -266,7 +267,7 @@ def peek():
     mixed = sum(1 for c in np.unique(cells) if 0 < yy[cells == c].sum() < (cells == c).sum())
     print(f"  within task = only failure/success pairs from the same task and perturbation ({npairs} pairs from {mixed} of "
           f"{len(np.unique(cells))} cells that contain both outcomes): the cleanest number, free of task and perturbation effects.")
-    for k in [x for x in ("A1", "A2", "A4", "A5", "A7") if x in by]:
+    for k in [x for x in ("A1", "A2", "A4", "A5", "A7", "A8") if x in by]:
         ids = {r["rollout_id"] for r in by[k]}
         sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
         a0c = [r for r in a0r if r["rollout_id"] in ids]
@@ -339,6 +340,7 @@ def main():
         "A4": [(f"A4_skip{k}", "A4", ["--skip-blocks", str(k)], f"{k} of 28 transformer blocks bypassed") for k in CFG.get("a4_skips", [])],
         "A5": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side") for k in CFG.get("a5_res", [])],
         "A7": [(f"A7_c{k}", "A7", ["--cache-blocks", str(k)], f"{k} of 28 blocks reuse their previous-step output on 2 of 5 denoising steps") for k in CFG.get("a7_blocks", [])],
+        "A8": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side (second, milder strength)") for k in CFG.get("a8_res", [])],
     }
     ranked = set(CFG.get("rank_by_ratio", []))
     max_ratio = CFG.get("max_ratio", 20.0)

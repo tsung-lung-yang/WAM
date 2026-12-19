@@ -133,3 +133,14 @@ Probe-score shift at the first query (60 episodes): 1 step -0.39, 5 bit -0.70, 4
 The criterion stays as written for caching and 2 blocks, with this record of how it does on the four known cases.
 scripts/probe_why.py added: decomposes the full-window feature movement into its size, its part along the probe's
 weight vector, and the probe-score shift among episodes that succeed under both settings. Not yet run on real data.
+
+## 2026-12-19 22:50 — second, milder resolution (128 px) queued after the 3-step run (author's decision)
+
+Reason: every acceleration run so far lowered the success rate (4 to 25 points), so a label-free score shift cannot yet
+be told apart from "more episodes fail". 128 px had the smallest first-query action change of the resolution options
+(2.8 x A0's seed spread) and a value-head shift of +0.04, with a first-query probe-score shift of +0.68.
+Prediction written before any 128 px rollout exists: success within about 5 points of A0; value-head threshold
+unchanged; probe coverage clearly below A0's (a drop of at least 0.15); if so, this is the first case of
+"success about the same, one monitor's threshold gone". The first-query probe shift was right on only two of four
+known cases, so this prediction is held with low confidence.
+Order is now: 48 px -> 3 steps -> 128 px -> caching -> block skipping.
