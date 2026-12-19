@@ -107,3 +107,20 @@ Predictions, written before any of these runs has data (threshold = inherited 0.
   value threshold unchanged.
 The first-query scout now also prints the feature shift; cached-setting checks draw two samples per query.
 Untested on the real model at the time of writing: A7 (logic tested on a numerical stand-in only), A6.
+
+## 2026-12-19 22:40 — the generic feature shift does not predict probe failure; replaced by the probe-score shift
+
+First use of the scout's feature column on existing checks (60 first queries each): RMS feature shift 0.88 (1 step),
+1.09 (5 bit), 1.07 (48 px), 1.25 (4 blocks), 0.78 (2 blocks). The probe's threshold held under 1 step and 5 bit and
+broke under 48 px and 4 blocks, so this number does not separate the two groups. Consequences, recorded before any
+caching data exists:
+- the working rule "internal features changed -> probe breaks" is too coarse as stated: features move about as
+  much under 5 bit as under 48 px, yet only the latter breaks the probe. What matters must be the direction of
+  the change relative to what the probe uses.
+- the caching prediction of 19:55 was conditioned on this feature shift and is therefore uninformative. It is
+  replaced by: the probe's threshold shifts under caching if the first-query shift of the probe's own score is
+  at least 0.5 A0 sd in absolute value, and not otherwise. The same criterion is to be read off for 2 blocks.
+  (0.5 is chosen blind: the probe-score column had not been computed on any run when this was written.)
+Interim reduced-resolution result (143 of 300 episodes, 5 tasks): probe coverage 0.306 against 0.866 on eval
+episodes, value-head coverage 1.000 against 0.970 - in line with the 19:55 prediction so far. Also seen: the
+real-change control (computed from the degraded images) loses its threshold too (coverage 0.714 against 0.925).

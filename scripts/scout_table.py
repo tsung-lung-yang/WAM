@@ -46,7 +46,8 @@ def load(run):
             P, O = np.asarray(z["pred_latent"][0], np.float32), np.asarray(z["obs_latent"][0], np.float32)
             pv = np.asarray(z["action_pair_var"], float) if "action_pair_var" in z.files else np.array([])
             ft = np.asarray(z["features"], np.float32) if "features" in z.files else np.zeros((0,))
-            out[r["rollout_id"]] = dict(feat=ft[0] if ft.ndim == 2 and len(ft) else None, act=np.asarray(z["actions"][0], np.float32), value=float(z["value"][0]),
+            out[r["rollout_id"]] = dict(feat=ft[0] if ft.ndim == 2 and len(ft) else None, feat_all=ft if ft.ndim == 2 else None,
+                                        success=bool(r.get("success")), split=r.get("split"), n=int(len(z["value"])), act=np.asarray(z["actions"][0], np.float32), value=float(z["value"][0]),
                                         imag=float(np.sqrt(np.mean(np.square(P[:, 0] - O[:, 0])))),
                                         pair=float(pv[0]) if len(pv) else np.nan)
         except Exception:
@@ -66,7 +67,21 @@ if A.only:
     checks = [c for c in checks if c.startswith(A.only)]
 spread = float(np.mean([np.sqrt(2 * N_ACT * v["pair"]) for v in a0.values() if np.isfinite(v["pair"])])) if a0 else float("nan")
 print(f"tag {A.tag}: A0 {len(a0)} episodes; A0 two-seed spread of the first action chunk (L2) = {spread:.4f}\n")
-print(f"{'check run':<24}{'n':>4}{'action/spread':>14}{'value':>8}{'imagined':>10}{'diversity':>11}{'features':>10}   decision")
+# the probe as the pipeline fits it (A0 fit-split episodes, mean feature over the first T queries), applied to first-query features
+probe = None
+try:
+    import sys
+    sys.path.insert(0, str(REPO))
+    from wamaudit.monitors import Probe
+    fit = [v for v in a0.values() if v["split"] == "fit" and v["feat_all"] is not None and len(v["feat_all"])]
+    T = int(np.median([v["n"] for v in fit if v["success"]])) if fit else 16
+    X = np.stack([v["feat_all"][:T].mean(0) for v in fit])
+    y = np.array([not v["success"] for v in fit], float)
+    if len(fit) >= 30 and 0 < y.sum() < len(y):
+        probe = Probe(16).fit(X, y)
+except Exception as e:
+    print(f"(probe column unavailable: {e})")
+print(f"{'check run':<24}{'n':>4}{'action/spread':>14}{'value':>8}{'imagined':>10}{'diversity':>11}{'features':>10}{'probe':>8}   decision")
 for c in checks:
     b = load(c)
     ids = sorted(set(a0) & set(b))
@@ -84,6 +99,7 @@ for c in checks:
         sfeat, floor = float(np.sqrt(np.mean(zf ** 2))), float(np.sqrt(2.0 / len(fi)))
     else:
         sfeat, floor = float("nan"), float("nan")
+    sp = shift(probe.score(Fa), probe.score(Fb)) if probe is not None and len(fi) >= 10 else float("nan")
     moved = max(abs(x) for x in (sv, si, sd) if np.isfinite(x)) if any(np.isfinite(x) for x in (sv, si, sd)) else 0.0
     if ratio > 20:
         verdict = "BROKEN: do not run"
@@ -98,8 +114,11 @@ for c in checks:
     f = lambda x: f"{x:+.2f}" if np.isfinite(x) else "n/a"
     note = "" if len(ids) >= 40 else "  (few episodes: shifts are +-0.4 at n = 6)"
     ff = (f"{sfeat:.2f}" + ("!" if sfeat > 3 * floor else "")) if np.isfinite(sfeat) else "n/a"
-    print(f"{c:<24}{len(ids):>4}{ratio:>14.2f}{f(sv):>8}{f(si):>10}{f(sd):>11}{ff:>10}   {verdict}{note}")
+    print(f"{c:<24}{len(ids):>4}{ratio:>14.2f}{f(sv):>8}{f(si):>10}{f(sd):>11}{ff:>10}{f(sp):>8}   {verdict}{note}")
 print("\n'features' = RMS over feature dimensions of the shift of the mean block-14 feature, in A0 sd (what the probe reads). Two runs of the same\n"
       "model would give about sqrt(2/n) (0.18 at n = 60); '!' marks more than 3 times that. Added 2026-12-19 after the probe was seen to break\n"
       "under reduced resolution and block skipping; it is shown for information and is not part of the fixed decision rule.")
+print("'probe' = shift of the probe's own score at the first query, in A0 sd (positive = reads as more failure-like, i.e. more alarms). Added after\n"
+      "the generic feature shift turned out not to separate the cases where the probe's threshold broke (48 px, 4 blocks) from those where\n"
+      "it held (1 step, 5 bit). Informational; not part of the fixed rule.")
 print("shifts in A0 sd across episodes. 'diversity' n/a = the check ran with one sample per query (--no-extra-sample).")
