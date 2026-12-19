@@ -226,7 +226,7 @@ def peek():
     variants = {"A0": "A0"}
     for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
                        ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])]),
-                       ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", [])]),
+                       ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", []) if k not in CFG.get("a8_res", [])]),
                        ("A7", [f"A7_c{k}" for k in CFG.get("a7_blocks", [])]),
                        ("A8", [f"A5_res{k}" for k in CFG.get("a8_res", [])])):
         have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
