@@ -144,3 +144,16 @@ unchanged; probe coverage clearly below A0's (a drop of at least 0.15); if so, t
 "success about the same, one monitor's threshold gone". The first-query probe shift was right on only two of four
 known cases, so this prediction is held with low confidence.
 Order is now: 48 px -> 3 steps -> 128 px -> caching -> block skipping.
+
+## 2026-12-19 22:55 — label-free transfer check on the 24 existing cells; second statistic fixed before new runs
+
+scripts/transfer_check.py on 1 step, 5 bit, 48 px (153 episodes), 4 blocks (47): the label-free mean score shift
+ranks the cells whose inherited threshold changed (|coverage change| >= 0.10 or detection drop >= 0.10) with
+AUROC 0.882; the rule |shift| >= 0.5 gives 4 hits, 3 false flags, 3 misses, 14 correct rejections. The value head
+is never flagged and never broke. Random subsets of 30 episodes give the same picture for the large shifts.
+Misses include sample disagreement under 1 step: its score is heavy-tailed, so a mean shift in sd units is small
+(-0.22) although every successful episode falls below the threshold.
+Because of that, a second label-free statistic is added now and FIXED before any further run is analysed with it:
+the change in the share of all episodes above the inherited threshold, flagged at |change| >= 0.07. The cut was
+chosen after seeing these 24 cells (two worked by hand), so its performance on them is not evidence. The runs
+still to come (48 px complete, 3 steps, 128 px, caching, 2 blocks) are the test set for both statistics.

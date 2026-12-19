@@ -26,6 +26,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--runs", nargs="*", default=None)
 ap.add_argument("--min-rollouts", type=int, default=30)
 ap.add_argument("--cut", type=float, default=0.5)
+ap.add_argument("--alarm-cut", type=float, default=0.07)
 ap.add_argument("--fake", action="store_true")
 A = ap.parse_args()
 sys.argv = [sys.argv[0]] + (["--fake"] if A.fake else [])
@@ -73,9 +74,10 @@ for run in runs:
                     k = RNG.choice(len(ids), m, replace=False)
                     v.append((x1[k].mean() - x0[k].mean()) / (x0[k].std() + 1e-12))
                 sub[m] = (float(np.median(np.abs(v))), float(np.mean(np.abs(v) >= A.cut)))
-        cells.append((run, s, sh, broke, c1 - c0, d1 - d0))
+        al0, al1 = float(np.mean(x0 > tau)), float(np.mean(x1 > tau))   # share of ALL episodes that raise an alarm: needs no labels
+        cells.append((run, s, sh, broke, c1 - c0, d1 - d0, al1 - al0))
         tail = "   ".join(f"{sub[m][0]:.2f}, {sub[m][1]:.2f}" for m in (30, 60) if m in sub)
-        print(f"{run:<11}{NAME[s]:<13}{len(ids):>4}{sh:>+7.2f}{c0:>8.3f}{c1:>6.3f}{d0:>8.3f}{d1:>6.3f}  {'YES' if broke else ' . ':<5}  {'FLAG' if abs(sh) >= A.cut else ' .  ':<7}   {tail}")
+        print(f"{run:<11}{NAME[s]:<13}{len(ids):>4}{sh:>+7.2f}{c0:>8.3f}{c1:>6.3f}{d0:>8.3f}{d1:>6.3f}  {'YES' if broke else ' . ':<5}  {'FLAG' if abs(sh) >= A.cut else ' .  ':<7}   {tail}   | alarm rate {al0:.3f} -> {al1:.3f} {'FLAG2' if abs(al1 - al0) >= A.alarm_cut else ''}")
     print()
 if cells:
     S = np.array([abs(c[2]) for c in cells])
@@ -85,6 +87,12 @@ if cells:
     print(f"  flagged and broke {int((fl & Bk).sum())} | flagged, held {int((fl & ~Bk).sum())} | not flagged, broke {int((~fl & Bk).sum())} | not flagged, held {int((~fl & ~Bk).sum())}")
     if 0 < Bk.sum() < len(Bk):
         print(f"  AUROC of |shift| for 'broke' = {M.auroc(S, Bk):.3f}   (1 = perfect ranking; cells are not independent: same runs, related signals)")
+    Al = np.array([abs(c[6]) for c in cells])
+    f2 = Al >= A.alarm_cut
+    print(f"second label-free statistic, change in the overall alarm rate under the inherited threshold (|change| >= {A.alarm_cut}): {int(f2.sum())} flagged")
+    print(f"  flagged and broke {int((f2 & Bk).sum())} | flagged, held {int((f2 & ~Bk).sum())} | not flagged, broke {int((~f2 & Bk).sum())} | not flagged, held {int((~f2 & ~Bk).sum())}"
+          + (f" | AUROC {M.auroc(Al, Bk):.3f}" if 0 < Bk.sum() < len(Bk) else ""))
+    print("  (unlike the mean shift it is not swamped by heavy-tailed scores; like it, it also moves when more episodes fail)")
     miss = [f"{c[0]} {NAME[c[1]]} (shift {c[2]:+.2f}, cov {c[4]:+.2f}, det {c[5]:+.2f})" for c, f_, k in zip(cells, fl, Bk) if k and not f_]
     false = [f"{c[0]} {NAME[c[1]]} (shift {c[2]:+.2f}, cov {c[4]:+.2f}, det {c[5]:+.2f})" for c, f_, k in zip(cells, fl, Bk) if f_ and not k]
     if miss:
