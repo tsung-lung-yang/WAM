@@ -124,3 +124,12 @@ caching data exists:
 Interim reduced-resolution result (143 of 300 episodes, 5 tasks): probe coverage 0.306 against 0.866 on eval
 episodes, value-head coverage 1.000 against 0.970 - in line with the 19:55 prediction so far. Also seen: the
 real-change control (computed from the degraded images) loses its threshold too (coverage 0.714 against 0.925).
+
+## 2026-12-19 22:45 — first-query probe-score shift on existing checks; analysis of why the probe breaks
+
+Probe-score shift at the first query (60 episodes): 1 step -0.39, 5 bit -0.70, 4 blocks -0.53, 48 px +1.22
+(64 px +1.12, 96 px +0.80, 128 px +0.68). Against full-episode outcomes the 0.5 criterion written at 22:40 gives:
+48 px correct; 1 step correct; 5 bit wrong (predicts a shift, none seen); 4 blocks right in size, wrong in sign.
+The criterion stays as written for caching and 2 blocks, with this record of how it does on the four known cases.
+scripts/probe_why.py added: decomposes the full-window feature movement into its size, its part along the probe's
+weight vector, and the probe-score shift among episodes that succeed under both settings. Not yet run on real data.
