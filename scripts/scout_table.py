@@ -45,7 +45,8 @@ def load(run):
             z = np.load(d / "arrays" / f"{r['rollout_id']}__{r['setting']}.npz")
             P, O = np.asarray(z["pred_latent"][0], np.float32), np.asarray(z["obs_latent"][0], np.float32)
             pv = np.asarray(z["action_pair_var"], float) if "action_pair_var" in z.files else np.array([])
-            out[r["rollout_id"]] = dict(act=np.asarray(z["actions"][0], np.float32), value=float(z["value"][0]),
+            ft = np.asarray(z["features"], np.float32) if "features" in z.files else np.zeros((0,))
+            out[r["rollout_id"]] = dict(feat=ft[0] if ft.ndim == 2 and len(ft) else None, act=np.asarray(z["actions"][0], np.float32), value=float(z["value"][0]),
                                         imag=float(np.sqrt(np.mean(np.square(P[:, 0] - O[:, 0])))),
                                         pair=float(pv[0]) if len(pv) else np.nan)
         except Exception:
@@ -65,7 +66,7 @@ if A.only:
     checks = [c for c in checks if c.startswith(A.only)]
 spread = float(np.mean([np.sqrt(2 * N_ACT * v["pair"]) for v in a0.values() if np.isfinite(v["pair"])])) if a0 else float("nan")
 print(f"tag {A.tag}: A0 {len(a0)} episodes; A0 two-seed spread of the first action chunk (L2) = {spread:.4f}\n")
-print(f"{'check run':<24}{'n':>4}{'action/spread':>14}{'value':>8}{'imagined':>10}{'diversity':>11}   decision")
+print(f"{'check run':<24}{'n':>4}{'action/spread':>14}{'value':>8}{'imagined':>10}{'diversity':>11}{'features':>10}   decision")
 for c in checks:
     b = load(c)
     ids = sorted(set(a0) & set(b))
@@ -76,6 +77,13 @@ for c in checks:
     sv = shift([a0[i]["value"] for i in ids], [b[i]["value"] for i in ids])
     si = shift([a0[i]["imag"] for i in ids], [b[i]["imag"] for i in ids])
     sd = shift(np.log10([a0[i]["pair"] + 1e-12 for i in ids]), np.log10([b[i]["pair"] + 1e-12 for i in ids]))
+    fi = [i for i in ids if a0[i]["feat"] is not None and b[i]["feat"] is not None and a0[i]["feat"].shape == b[i]["feat"].shape]
+    if len(fi) >= 10:
+        Fa, Fb = np.stack([a0[i]["feat"] for i in fi]), np.stack([b[i]["feat"] for i in fi])
+        zf = (Fb.mean(0) - Fa.mean(0)) / (Fa.std(0) + 1e-9)
+        sfeat, floor = float(np.sqrt(np.mean(zf ** 2))), float(np.sqrt(2.0 / len(fi)))
+    else:
+        sfeat, floor = float("nan"), float("nan")
     moved = max(abs(x) for x in (sv, si, sd) if np.isfinite(x)) if any(np.isfinite(x) for x in (sv, si, sd)) else 0.0
     if ratio > 20:
         verdict = "BROKEN: do not run"
@@ -89,5 +97,9 @@ for c in checks:
         verdict = "IDENTICAL TO A0: the acceleration did not take effect?"
     f = lambda x: f"{x:+.2f}" if np.isfinite(x) else "n/a"
     note = "" if len(ids) >= 40 else "  (few episodes: shifts are +-0.4 at n = 6)"
-    print(f"{c:<24}{len(ids):>4}{ratio:>14.2f}{f(sv):>8}{f(si):>10}{f(sd):>11}   {verdict}{note}")
-print("\nshifts in A0 sd across episodes. 'diversity' n/a = the check ran with one sample per query (--no-extra-sample).")
+    ff = (f"{sfeat:.2f}" + ("!" if sfeat > 3 * floor else "")) if np.isfinite(sfeat) else "n/a"
+    print(f"{c:<24}{len(ids):>4}{ratio:>14.2f}{f(sv):>8}{f(si):>10}{f(sd):>11}{ff:>10}   {verdict}{note}")
+print("\n'features' = RMS over feature dimensions of the shift of the mean block-14 feature, in A0 sd (what the probe reads). Two runs of the same\n"
+      "model would give about sqrt(2/n) (0.18 at n = 60); '!' marks more than 3 times that. Added 2026-12-19 after the probe was seen to break\n"
+      "under reduced resolution and block skipping; it is shown for information and is not part of the fixed decision rule.")
+print("shifts in A0 sd across episodes. 'diversity' n/a = the check ran with one sample per query (--no-extra-sample).")

@@ -226,7 +226,8 @@ def peek():
     variants = {"A0": "A0"}
     for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
                        ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])]),
-                       ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", [])])):
+                       ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", [])]),
+                       ("A7", [f"A7_c{k}" for k in CFG.get("a7_blocks", [])])):
         have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
         if have:
             variants[name] = have[-1]   # the option written to most recently
@@ -265,7 +266,7 @@ def peek():
     mixed = sum(1 for c in np.unique(cells) if 0 < yy[cells == c].sum() < (cells == c).sum())
     print(f"  within task = only failure/success pairs from the same task and perturbation ({npairs} pairs from {mixed} of "
           f"{len(np.unique(cells))} cells that contain both outcomes): the cleanest number, free of task and perturbation effects.")
-    for k in [x for x in ("A1", "A2", "A4", "A5") if x in by]:
+    for k in [x for x in ("A1", "A2", "A4", "A5", "A7") if x in by]:
         ids = {r["rollout_id"] for r in by[k]}
         sub = [r for r in a0r if r["rollout_id"] in ids] + by[k]
         a0c = [r for r in a0r if r["rollout_id"] in ids]
@@ -337,6 +338,7 @@ def main():
         "A2": [(f"A2_{b}bit", "A2", ["--quant-bits", str(b)], f"{b}-bit simulated quantization") for b in CFG["a2_bits"]],
         "A4": [(f"A4_skip{k}", "A4", ["--skip-blocks", str(k)], f"{k} of 28 transformer blocks bypassed") for k in CFG.get("a4_skips", [])],
         "A5": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side") for k in CFG.get("a5_res", [])],
+        "A7": [(f"A7_c{k}", "A7", ["--cache-blocks", str(k)], f"{k} of 28 blocks reuse their previous-step output on 2 of 5 denoising steps") for k in CFG.get("a7_blocks", [])],
     }
     ranked = set(CFG.get("rank_by_ratio", []))
     max_ratio = CFG.get("max_ratio", 20.0)
@@ -345,7 +347,8 @@ def main():
         # cheap treatment check on the first query of CHECK_N rollouts, strongest-preserving option first
         usable = []
         for variant, setting, extra, label in options:
-            runner(f"{variant}_check", setting, extra + ["--first-chunk-only", "--no-extra-sample", "--no-video"], limit=CHECK_N)
+            runner(f"{variant}_check", setting, extra + ["--first-chunk-only", "--no-video"]
+                   + ([] if name in CFG.get("two_sample_checks", []) else ["--no-extra-sample"]), limit=CHECK_N)
             ratio, n = treatment_ratio(f"{variant}_check")
             ok = bool(ratio > 0.10)
             decide(f"{name} treatment check", "action change vs A0 must exceed 10% of A0's own sampling spread",

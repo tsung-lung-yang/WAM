@@ -34,7 +34,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 HF = "nvidia/Cosmos-Policy-LIBERO-Predict2-2B"
-DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5, "A5": 5, "A6": 5}
+DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5, "A5": 5, "A6": 5, "A7": 5}
 QUANTIZED = {"A2", "A3"}
 NUM_STEPS_WAIT = 10
 # latent sequence: 0 blank, 1 proprio, 2 wrist, 3 primary, 4 action, 5 fut proprio, 6 fut wrist, 7 fut primary, 8 value
@@ -58,6 +58,8 @@ def parse_args():
     ap.add_argument("--no-extra-sample", action="store_true", help="skip the second action sample (M-A)")
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--image-res", type=int, default=None, help="A5: shrink both camera images to this many pixels per side")
+    ap.add_argument("--cache-blocks", type=int, default=None, help="A7: number of transformer blocks that reuse their previous-step output")
+    ap.add_argument("--cache-steps", default="1,3", help="A7: 0-based denoising steps on which cached blocks are not re-evaluated")
     ap.add_argument("--steerquant", default=None, help="A6: path to a SteerQuant calibration checkpoint (steerquant_w4a8.pt / _w4a4.pt)")
     ap.add_argument("--steerquant-repo", default="~/wam-accel-work/Steerquant", help="A6: clone of github.com/CathyyW/Steerquant")
     ap.add_argument("--sq-backend", default="reference", choices=["reference", "cutlass"],
@@ -138,6 +140,45 @@ def skip_blocks_(net, n):
     for i in idx:
         blocks[i].forward = lambda x, *a, **k: x
     return idx
+
+
+class StepCache:
+    """Step-to-step block caching (training-free): on some denoising steps, selected transformer blocks are not
+    evaluated; the change they produced on the previous evaluated step (output minus input) is added instead.
+    A simplified form of the residual / block caching used for diffusion transformers and diffusion action heads.
+    The same block positions as depth pruning are eligible (never the first/last three or the probe block).
+    The step index is counted from network calls and reset by the runner before every policy query."""
+
+    def __init__(self, net, n_blocks, reuse_steps):
+        self.blocks = net.blocks
+        L = len(self.blocks)
+        cand = [i for i in range(3, L - 3) if i != L // 2]
+        n_blocks = max(0, min(int(n_blocks), len(cand)))
+        self.idx = sorted({cand[int(round(j))] for j in np.linspace(0, len(cand) - 1, n_blocks)}) if n_blocks else []
+        self.reuse_steps = set(int(x) for x in reuse_steps)
+        self.step, self.delta, self.reused, self.calls = -1, {}, 0, 0
+        net.register_forward_pre_hook(self._next_step)
+        for i in self.idx:
+            self.blocks[i].forward = self._wrap(i, self.blocks[i].forward)
+
+    def _next_step(self, module, inputs):
+        self.step += 1
+        self.calls += 1
+
+    def reset(self):
+        """Call before each policy query: caches never carry over between queries or between the two samples."""
+        self.step, self.delta, self.reused, self.calls = -1, {}, 0, 0
+
+    def _wrap(self, i, original):
+        def forward(x, *a, **k):
+            d = self.delta.get(i)
+            if self.step in self.reuse_steps and d is not None and d.shape == x.shape:
+                self.reused += 1
+                return x + d
+            out = original(x, *a, **k)
+            self.delta[i] = (out - x).detach()
+            return out
+        return forward
 
 
 class FeatureHook:
@@ -303,6 +344,18 @@ def main():
         skipped = skip_blocks_(model.net, n_skip)
         print(f"[runner] bypassing {len(skipped)} of {len(model.net.blocks)} DiT blocks: {skipped}")
         run_cfg["skipped_blocks"] = skipped
+    cache = None
+    if args.setting == "A7":
+        reuse = [int(x) for x in str(args.cache_steps).split(",") if x.strip() != ""]
+        if any(r <= 0 or r >= steps for r in reuse):
+            raise SystemExit(f"--cache-steps must lie strictly between the first and last of {steps} denoising steps (0-based)")
+        cache = StepCache(model.net, args.cache_blocks if args.cache_blocks is not None else 14, reuse)
+        print(f"[runner] caching {len(cache.idx)} of {len(model.net.blocks)} DiT blocks on denoising steps {sorted(cache.reuse_steps)} "
+              f"(0-based, of {steps}): {cache.idx}")
+        run_cfg["cached_blocks"], run_cfg["cache_steps"] = cache.idx, sorted(cache.reuse_steps)
+        if not cache.idx:
+            raise SystemExit("no block selected for caching")
+    cache_reported = False
     hook = FeatureHook(model)
     print(f"[runner] feature hook: {hook.where}")
 
@@ -351,11 +404,20 @@ def main():
                         }
                         hook.enabled, hook.last = True, None
                         q0 = time.time()
+                        if cache is not None:
+                            cache.reset()
                         ret = get_action(cfg, model, dataset_stats, observation, task_description, seed=noise_seed,
                                          randomize_seed=False, num_denoising_steps_action=steps,
                                          generate_future_state_and_value_in_parallel=True)
                         rec["query_time"].append(time.time() - q0)
                         hook.enabled = False
+                        if cache is not None and not cache_reported:
+                            cache_reported = True
+                            want = len(cache.idx) * len(cache.reuse_steps)
+                            print(f"[runner] cache self-check, first query: {cache.calls} network calls, "
+                                  f"{cache.reused} block evaluations reused (expected {want} if the query makes {steps} calls)")
+                            if cache.reused == 0:
+                                raise SystemExit("cache reused nothing: the setting would be identical to A0")
                         rec["query_t"].append(t)
                         actions = np.asarray(ret["actions"], dtype=np.float32)
                         rec["actions"].append(actions)
@@ -371,6 +433,8 @@ def main():
                                 print(f"[runner] WARNING latents not recorded: {e}")
                         rec["features"].append(hook.last)
                         if not args.no_extra_sample:
+                            if cache is not None:
+                                cache.reset()
                             ret2 = get_action(cfg, model, dataset_stats, observation, task_description,
                                               seed=noise_seed + 1, randomize_seed=False,
                                               num_denoising_steps_action=steps,

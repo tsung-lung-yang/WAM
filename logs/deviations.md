@@ -76,3 +76,34 @@ of this note said that P0 had held; that was wrong and was written before the fi
 The author asked for the fallback to be kept. The configuration is back to the registered [1, 3]; the 3-step run
 is to be started after A2 (order has no role in any registered test). Until it has run, A1 is reported as
 "1 step: success rate changed by -4.0 points; P1/P2 shown descriptively; 3-step fallback pending".
+
+## 2026-12-19 19:55 — exploratory extension: more training-free accelerations, with predictions written first
+
+Context. Registered result so far: no built-in signal meets P2 under 1 step or under simulated 5-bit quantization.
+Seen in exploratory analysis of the same data (all post hoc, none a registered test):
+(a) the two-sample action disagreement (M-A, registered as a control) loses its threshold under 1 step;
+(b) the feature probe (M-P) loses its threshold under reduced camera resolution (45-62 episodes) and under
+    4 bypassed blocks (47 episodes);
+(c) failures added by 1 step / 5-bit are harder for every signal to separate, including the model-independent control;
+(d) label-free quantile alignment lowers detection when the success rate has dropped.
+Working rule suggested by (a)-(b): a monitor's threshold breaks when the acceleration changes the quantity that
+monitor reads (sampling process -> sample disagreement; internal features -> probe); the value head's threshold
+has held under everything tried.
+
+What is queued (author's decision): finish reduced resolution (48 px); the registered 3-step fallback; step-to-step
+block caching (new setting A7: 21/14/7 of 28 blocks reuse their previous-step residual on denoising steps 2 and 4,
+our simplified implementation of residual/block caching, not any published code); block skipping (finish the
+4-block screen, expected to be abandoned, then 2 blocks). Strength is chosen by the same ranked rule as before.
+Block skipping returns because depth pruning is common in training-free VLA acceleration (e.g. EfficientVLA keeps
+22 of 28 layers); the earlier note calling it uncommon was wrong.
+
+Predictions, written before any of these runs has data (threshold = inherited 0.90 conformal threshold):
+- 3 steps: M-A coverage rises (fewer alarms), by less than under 1 step; value, imagined change, probe unchanged;
+  success within about 3 points of A0; 30-45 episodes flip outcome against A0 with no net direction.
+- caching: probe threshold shifts if the first-query feature shift is clearly above its noise floor, otherwise not;
+  value threshold unchanged; M-A shrinks slightly or not at all.
+- 2 blocks skipped: probe threshold shifts, less than under 4 blocks; value threshold unchanged; M-A unchanged.
+- reduced resolution at 300 episodes: probe coverage stays far below 0.90 (it was 0.29 on eval episodes at 62);
+  value threshold unchanged.
+The first-query scout now also prints the feature shift; cached-setting checks draw two samples per query.
+Untested on the real model at the time of writing: A7 (logic tested on a numerical stand-in only), A6.
