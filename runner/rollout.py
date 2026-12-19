@@ -34,7 +34,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 HF = "nvidia/Cosmos-Policy-LIBERO-Predict2-2B"
-DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5, "A5": 5}
+DEFAULT_STEPS = {"A0": 5, "A1": 1, "A2": 5, "A3": 1, "A4": 5, "A5": 5, "A6": 5}
 QUANTIZED = {"A2", "A3"}
 NUM_STEPS_WAIT = 10
 # latent sequence: 0 blank, 1 proprio, 2 wrist, 3 primary, 4 action, 5 fut proprio, 6 fut wrist, 7 fut primary, 8 value
@@ -58,6 +58,10 @@ def parse_args():
     ap.add_argument("--no-extra-sample", action="store_true", help="skip the second action sample (M-A)")
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--image-res", type=int, default=None, help="A5: shrink both camera images to this many pixels per side")
+    ap.add_argument("--steerquant", default=None, help="A6: path to a SteerQuant calibration checkpoint (steerquant_w4a8.pt / _w4a4.pt)")
+    ap.add_argument("--steerquant-repo", default="~/wam-accel-work/Steerquant", help="A6: clone of github.com/CathyyW/Steerquant")
+    ap.add_argument("--sq-backend", default="reference", choices=["reference", "cutlass"],
+                    help="A6: 'reference' = pure PyTorch fake-quant (same numbers, no speed-up, no compiled kernels needed)")
     ap.add_argument("--first-chunk-only", action="store_true",
                     help="stop each rollout after its first model query (cheap treatment check)")
     return ap.parse_args()
@@ -227,6 +231,8 @@ def main():
     run_cfg = dict(setting=args.setting, steps=steps, quant_bits=args.quant_bits if args.setting in QUANTIZED else None,
                    camera_shift=args.camera_shift, noise_std=args.noise_std,
                    extra_sample=not args.no_extra_sample, checkpoint=HF)
+    if args.steerquant:  # added only for A6 so that the hash of the other settings does not change
+        run_cfg["steerquant"] = os.path.basename(args.steerquant)
     cfg_hash = hashlib.sha256(json.dumps(run_cfg, sort_keys=True).encode()).hexdigest()[:16]
     commit = git_commit()
 
@@ -258,6 +264,32 @@ def main():
     init_t5_text_embeddings_cache(cfg.t5_text_embeddings_path)
     dataset_stats = load_dataset_stats(cfg.dataset_stats_path)
     model, _ = get_model(cfg)
+
+    if args.setting == "A6":
+        # Published 4-bit weight + activation quantization (SteerQuant, arXiv 2609.39056), applied with the authors' code.
+        if not args.steerquant:
+            raise SystemExit("--setting A6 needs --steerquant PATH")
+        import types
+        sys.path.insert(0, os.path.expanduser(args.steerquant_repo))
+        from steerquant.runtime import quantize_model_for_inference
+        from steerquant.wam_pipeline import WAMCalibrationCheckpoint
+        sq_path = os.path.abspath(os.path.expanduser(args.steerquant))
+        sq = WAMCalibrationCheckpoint.load(sq_path)
+        if int(sq.num_denoise_calls) != int(steps):
+            raise SystemExit(f"SteerQuant checkpoint was calibrated for {sq.num_denoise_calls} denoising calls, this run uses {steps}")
+        if args.sq_backend == "cutlass":
+            from steerquant.integrations.fusions import install_fusions
+            install_fusions(model.net)
+        n_lin_before = sum(1 for m in model.net.modules() if type(m).__name__ == "Linear")
+        model = quantize_model_for_inference(model, types.SimpleNamespace(
+            quantization_enabled=True, quantization_calibration_path=sq_path,
+            quantization_weight_bits=sq.weight_bits, quantization_activation_bits=sq.activation_bits,
+            quantization_backend=args.sq_backend, dit_cuda_graph=False))
+        n_lin_after = sum(1 for m in model.net.modules() if type(m).__name__ == "Linear")
+        print(f"[runner] SteerQuant W{sq.weight_bits}A{sq.activation_bits} ({args.sq_backend} backend): "
+              f"{n_lin_before - n_lin_after} of {n_lin_before} Linear layers replaced; checkpoint {sq_path}")
+        if n_lin_before == n_lin_after:
+            raise SystemExit("SteerQuant replaced no layers: the model would be unquantized")
 
     if args.setting in QUANTIZED:
         n_layers, n_params = fake_quantize_weights_(model.net, args.quant_bits)
