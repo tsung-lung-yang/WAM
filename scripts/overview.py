@@ -181,4 +181,5 @@ for run in runs:
             tail = ""
         flag = "  *" if np.isfinite(lo) and (lo > 0 or hi < 0) else ""
         print(f"   {s:<6}{LABEL[s]:<24}{au_a:>9.3f}{au_b:>7.3f}{au_b - au_a:>+9.3f} [{lo:+.3f}, {hi:+.3f}]{tail}{flag}")
-    print("   * = interval for the AUROC difference excludes 0 (episodes resampled jointly; 7 signals, so one * by chance is unremarkable)\n")
+    print("   * = interval for the AUROC difference excludes 0 (episodes resampled jointly; 7 signals, so one * by chance is unremarkable")
+    print("   (eval-split episodes only; run_main.py --peek uses all rollouts of the accelerated run, so its numbers differ slightly)\n")
