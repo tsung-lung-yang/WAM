@@ -64,6 +64,12 @@ def parse_args():
     ap.add_argument("--steerquant-repo", default="~/wam-accel-work/Steerquant", help="A6: clone of github.com/CathyyW/Steerquant")
     ap.add_argument("--sq-backend", default="reference", choices=["reference", "cutlass"],
                     help="A6: 'reference' = pure PyTorch fake-quant (same numbers, no speed-up, no compiled kernels needed)")
+    ap.add_argument("--reset-fix", type=int, default=0, choices=[0, 1, 2],
+                    help="0: as in the exploration runs (the first observation of an episode can depend on which episodes ran "
+                         "before it in the same process). 1: re-seed the environment and the global generators before every "
+                         "reset. 2: as 1, and build a new environment for every episode.")
+    ap.add_argument("--noise-seed-offset", type=int, default=0,
+                    help="added to every manifest noise seed (an A0 run with another offset measures run-to-run variation)")
     ap.add_argument("--first-chunk-only", action="store_true",
                     help="stop each rollout after its first model query (cheap treatment check)")
     return ap.parse_args()
@@ -274,6 +280,8 @@ def main():
                    extra_sample=not args.no_extra_sample, checkpoint=HF)
     if args.steerquant:  # added only for A6 so that the hash of the other settings does not change
         run_cfg["steerquant"] = os.path.basename(args.steerquant)
+    if args.reset_fix or args.noise_seed_offset:  # only when used, so hashes of the exploration runs do not change
+        run_cfg["reset_fix"], run_cfg["noise_seed_offset"] = args.reset_fix, args.noise_seed_offset
     cfg_hash = hashlib.sha256(json.dumps(run_cfg, sort_keys=True).encode()).hexdigest()[:16]
     commit = git_commit()
 
@@ -373,7 +381,7 @@ def main():
         cam_base = None
         for row in task_rows:
             rid = row["rollout_id"]
-            env_seed, noise_seed = int(row["env_seed"]), int(row["noise_seed"]) % (2 ** 31)
+            env_seed, noise_seed = int(row["env_seed"]), (int(row["noise_seed"]) + args.noise_seed_offset) % (2 ** 31)
             cam_shift, noise_std = perturbation_for(row, args.camera_shift, args.noise_std)
             ep_t0 = time.time()
             torch.cuda.reset_peak_memory_stats()
@@ -381,6 +389,22 @@ def main():
                        query_time=[], query_t=[], eef_pos=[], gripper_qpos=[], gripper_cmd=[], obj_pos=[])
             obj_names, frames, success, error, camera_applied, warned = [], [], False, None, False, set()
             try:
+                if args.reset_fix >= 2 and row is not task_rows[0]:
+                    try:
+                        env.close()
+                    except Exception:
+                        pass
+                    env, task_description = get_libero_env(task, cfg.model_family, resolution=cfg.env_img_res)
+                    cam_base = None
+                if args.reset_fix >= 1:
+                    # same generator state at every reset, whatever ran before in this process
+                    set_seed_everywhere(0)
+                    try:
+                        env.seed(0)
+                    except Exception as e:
+                        if "seed" not in warned:
+                            warned.add("seed")
+                            print(f"[runner] WARNING env.seed failed: {e}")
                 env.reset()
                 obs = env.set_init_state(init_states[int(row["init_state_id"])])
                 try:
@@ -518,6 +542,7 @@ def main():
                 peak_mem_gib=round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
                 camera_shift=cam_shift, camera_applied=bool(camera_applied), noise_std=noise_std, steps=steps,
                 quant_bits=run_cfg["quant_bits"], skipped_blocks=run_cfg.get("skipped_blocks"), goal=goal_info(env),
+                reset_fix=args.reset_fix, noise_seed_offset=args.noise_seed_offset,
                 git_commit=commit, config_sha256=cfg_hash, finished_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             )
             with open(jsonl, "a") as f:

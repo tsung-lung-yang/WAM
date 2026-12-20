@@ -1,0 +1,43 @@
+# Confirmation protocol (fixed 2026-12-21, before any confirmation episode was run)
+
+Everything in the exploration runs (tag `cam`, 300 episodes per setting) was analysed with rules that changed along the
+way (`logs/deviations.md`). This file fixes what is tested on new episodes. Changes after this commit are deviations.
+
+## Data
+- `prereg/confirm_manifest.csv`: LIBERO-10, the 20 initial states per task that the exploration manifest did not use,
+  200 episodes, camera shift 0.165 m, new seed ranges. 50 of them (listed in `confirm_calibration_overlap.txt`) were
+  touched when the shift magnitude was calibrated; all are used, and every result is also reported without them.
+- Settings, 200 episodes each, two action samples per query: A0; 128 px; 1 step; 48 px; A0n (A0 with other sampling
+  noise). Order of running: as listed. No stopping rule, no interim decision.
+- Reset: `--reset-fix` level chosen by `scripts/run_confirm.py` stage 1 (pass = identical first observation across
+  three run histories). If no level passes, level 2 is used and pairing is described as approximate.
+
+## Frozen from the exploration runs (nothing is fitted on confirmation episodes)
+- Signals and readouts as in `prereg/config.json`; probe (block 14, first T = 16 queries, PCA 16, L2 logistic) and all
+  0.90 thresholds fitted on the fit split of exploration A0.
+- 'changed' for a signal under a setting: |coverage difference to A0| >= 0.10 or detection lower than A0's by >= 0.10,
+  both measured on the confirmation episodes with the frozen threshold.
+- Label-free check: change of the overall alarm rate against A0, cut 0.07.
+- Repair rule: untouched unless flagged by the check; flagged probe -> lower-half affine alignment (5th to 50th
+  percentile); any other flagged signal -> full quantile alignment. Alignment uses the first 10 manifest rows of each
+  task (100 episodes, outcomes not read); evaluation uses the other 100.
+- Intervals: 95% bootstrap over episodes, paired by episode id, 2000 resamples, seed 0.
+
+## Hypotheses
+- H1 built-in value head transfers. For 128 px, 1 step and 48 px, the coverage difference to A0 of the value signal
+  (M-V) has a 95% interval inside [-0.10, +0.10]. Same statement reported for M-V2.
+- H2 bolt-on monitors shift. (a) 128 px: probe coverage lower than A0's, interval excludes 0. (b) 48 px: probe and
+  real-change (M-R) coverage lower by at least 0.15, intervals exclude 0. (c) 1 step: alarm rate of sample disagreement
+  (M-A) below half of A0's.
+- H3 success. 128 px and 1 step: success gap to A0 not larger in size than 5 points or than twice |A0n - A0|,
+  whichever is larger. 48 px: lower by at least 5 points.
+- H4 label-free check. Over the 18 cells (3 settings x 6 signals M-V, M-V2, M-I, M-P, M-A, M-R): no changed cell is
+  left unflagged. Reported with it: number of flagged cells that did not change, and the 6 cells of A0n against A0
+  (expected: none flagged, none changed).
+- H5 repair. For every flagged cell, |coverage - coverage of A0| after the rule is smaller than before it; for every
+  unflagged cell nothing is done. Detection after repair is reported against a threshold re-fitted with all labels of
+  the alignment episodes (the ceiling), not against A0.
+
+## What counts as support
+H1 and H4 are the claims of the paper; H2(a) is the main example. If H2(a) fails, 128 px is reported as 'no reliable
+shift' and the example is 48 px only (success changed). Exploration numbers are never pooled with confirmation numbers.

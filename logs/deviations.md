@@ -294,3 +294,17 @@ Predictions for A7_c21s24:
 - value head: threshold unchanged (|coverage change| < 0.05) despite the +0.24 sd first-query shift;
 - sample disagreement: detection lower than A0's, in the direction of the 1-step collapse but weaker; alarm rate down.
   Low confidence whether it crosses the 0.07 cut.
+
+## 2026-12-21 07:40 — confirmation protocol fixed; runner gets a reset fix; caching interim logged
+
+- Caching (21 blocks, reuse on steps 2 and 4), 276 of 300 episodes, against the predictions of 12/20 23:30: success -1.8
+  (flips 21 / 16, p 0.51); probe coverage 0.874 -> 0.882; value 0.886 -> 0.888; sample disagreement detection
+  0.157 -> 0.111, alarm rate 0.101 -> 0.079. All four on track; no cell flagged, none changed (6 of 6 right).
+  Not predicted: AUROC lower for disagreement (-0.132), value (-0.082), value rise (-0.077), real change (-0.070);
+  37 flipped episodes (3 steps: 36), so possibly the marginal-episode effect again. Final numbers to follow.
+- prereg/CONFIRMATION.md, prereg/confirm_manifest.csv (200 unused initial states), scripts/run_confirm.py.
+- runner: --reset-fix (0 default = unchanged behaviour for the exploration tag; 1 = re-seed before every reset;
+  2 = also a new environment per episode) and --noise-seed-offset. Neither has run on the real simulator yet.
+- User decisions 12/21: no 96 px; minimal version = reset fix, confirmation, second task suite (calibration + main
+  comparison). The second suite needs a --suite option in the runner, not written yet.
+- The unpulled commit 'Step 63' (96 px queued) was dropped; history continues from Step 62.
