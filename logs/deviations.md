@@ -261,3 +261,16 @@ Prediction: as logged at 22:50 (success within 5 points; same-outcome probe shif
 least 0.15). Additional, logged now: value threshold unchanged (|coverage change| < 0.05); alarm-rate statistic flags the
 probe and does not flag the value head.
 Order: A5, A1, A8, A9, A4, A7. Run name A5_res96 (setting A5), same manifest and seeds.
+
+## 2026-12-20 23:00 — caching first, with reuse on the final denoising step (user decision: neither 2-block skipping nor 96 px tonight)
+
+- a7_steps "2,4" (was the default "1,3"): the selected blocks reuse their previous-step change on steps 2 and 4 of 0..4,
+  so the final step is affected. Same number of block evaluations saved as before. Runs are named A7_c{k}s24 so the
+  earlier checks and the 11 episodes of A7_c14 (steps 1,3) are kept apart.
+- Order: A5, A1, A8, A7, A9, A4. 96 px and block skipping stay behind caching only so the GPU is not idle if caching
+  ends early or every strength is excluded (ratio > 20); they can be stopped.
+- Never run on the real model. Unverified assumption: one network call per denoising step (the self-check line prints the
+  count; the reuse count must be 2 x number of cached blocks).
+- Prediction (criterion as logged 12/19): the probe's threshold shifts iff the first-query probe-score |shift| >= 0.5.
+  Guess before the check: reuse on the final step is visible (action ratio above the 0.76 floor) for 21 blocks; no
+  guess about direction. Low confidence.

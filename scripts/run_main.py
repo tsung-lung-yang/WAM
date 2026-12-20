@@ -39,6 +39,8 @@ ap.add_argument("--mini", type=int, default=0, metavar="N",
 args = ap.parse_args()
 
 CFG = json.loads((REPO / "prereg" / "config.json").read_text())
+A7STEPS = str(CFG.get("a7_steps", "1,3"))  # denoising steps (0-based) on which cached blocks are reused
+A7SUF = "" if A7STEPS == "1,3" else "s" + A7STEPS.replace(",", "")
 SUFFIX = ("_mini" if args.mini else "") + ("_fake" if args.fake else "")
 TAG = CFG["tag"] + SUFFIX
 RUNS = Path(os.path.expanduser("~/wam-accel-work/runs"))
@@ -227,7 +229,7 @@ def peek():
     for name, opts in (("A1", [f"A1_{s}step" for s in CFG["a1_steps"]]), ("A2", [f"A2_{b}bit" for b in CFG["a2_bits"]]),
                        ("A4", [f"A4_skip{k}" for k in CFG.get("a4_skips", [])]),
                        ("A5", [f"A5_res{k}" for k in CFG.get("a5_res", []) if k not in CFG.get("a8_res", []) + CFG.get("a9_res", [])]),
-                       ("A7", [f"A7_c{k}" for k in CFG.get("a7_blocks", [])]),
+                       ("A7", [f"A7_c{k}{A7SUF}" for k in CFG.get("a7_blocks", [])]),
                        ("A8", [f"A5_res{k}" for k in CFG.get("a8_res", [])]),
                        ("A9", [f"A5_res{k}" for k in CFG.get("a9_res", [])])):
         have = sorted((v for v in opts if len(load(v)) >= 10), key=lambda v: (run_dir(v) / "rollouts.jsonl").stat().st_mtime)
@@ -340,7 +342,8 @@ def main():
         "A2": [(f"A2_{b}bit", "A2", ["--quant-bits", str(b)], f"{b}-bit simulated quantization") for b in CFG["a2_bits"]],
         "A4": [(f"A4_skip{k}", "A4", ["--skip-blocks", str(k)], f"{k} of 28 transformer blocks bypassed") for k in CFG.get("a4_skips", [])],
         "A5": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side") for k in CFG.get("a5_res", [])],
-        "A7": [(f"A7_c{k}", "A7", ["--cache-blocks", str(k)], f"{k} of 28 blocks reuse their previous-step output on 2 of 5 denoising steps") for k in CFG.get("a7_blocks", [])],
+        "A7": [(f"A7_c{k}{A7SUF}", "A7", ["--cache-blocks", str(k), "--cache-steps", A7STEPS],
+                f"{k} of 28 blocks reuse their previous-step output on denoising steps {A7STEPS} of 0..4") for k in CFG.get("a7_blocks", [])],
         "A8": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side (second, milder strength)") for k in CFG.get("a8_res", [])],
         "A9": [(f"A5_res{k}", "A5", ["--image-res", str(k)], f"camera images reduced to {k} px per side (third strength, between the two already run)") for k in CFG.get("a9_res", [])],
     }
