@@ -320,3 +320,10 @@ SteerQuant is not queued: it needs manual setup (clone, downloads, calibration) 
 
 scripts/run_confirm.py starts scripts/run_suite2.py when the confirmation runs are done, if that file exists at that
 moment. The second-suite stage is not written yet; it can be added by `git pull` while the confirmation runs are going.
+
+## 2026-12-21 07:40 — second-suite stage written and chained
+
+runner: --suite (default libero_10, unchanged). scripts/run_suite2.py: sanity run without perturbation, automatic shift
+calibration (band 0.50-0.75 on 60 episodes, at most 6 shifts), then A0 / 128 px / 1 step / 48 px, 300 episodes each on
+LIBERO-Goal. Control flow tested on synthetic outcomes only (four cases: accept at once, bisect up, bisect down, sanity
+stop). Not verified on the simulator: that the checkpoint solves LIBERO-Goal, and the episode length there.

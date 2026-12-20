@@ -64,6 +64,8 @@ def parse_args():
     ap.add_argument("--steerquant-repo", default="~/wam-accel-work/Steerquant", help="A6: clone of github.com/CathyyW/Steerquant")
     ap.add_argument("--sq-backend", default="reference", choices=["reference", "cutlass"],
                     help="A6: 'reference' = pure PyTorch fake-quant (same numbers, no speed-up, no compiled kernels needed)")
+    ap.add_argument("--suite", default="libero_10", choices=["libero_10", "libero_goal", "libero_spatial", "libero_object"],
+                    help="LIBERO task suite (the checkpoint is a single policy for all four)")
     ap.add_argument("--reset-fix", type=int, default=0, choices=[0, 1, 2],
                     help="0: as in the exploration runs (the first observation of an episode can depend on which episodes ran "
                          "before it in the same process). 1: re-seed the environment and the global generators before every "
@@ -282,6 +284,8 @@ def main():
         run_cfg["steerquant"] = os.path.basename(args.steerquant)
     if args.reset_fix or args.noise_seed_offset:  # only when used, so hashes of the exploration runs do not change
         run_cfg["reset_fix"], run_cfg["noise_seed_offset"] = args.reset_fix, args.noise_seed_offset
+    if args.suite != "libero_10":
+        run_cfg["suite"] = args.suite
     cfg_hash = hashlib.sha256(json.dumps(run_cfg, sort_keys=True).encode()).hexdigest()[:16]
     commit = git_commit()
 
@@ -304,7 +308,7 @@ def main():
         normalize_proprio=True, unnormalize_actions=True,
         dataset_stats_path=f"{HF}/libero_dataset_statistics.json",
         t5_text_embeddings_path=f"{HF}/libero_t5_embeddings.pkl",
-        trained_with_image_aug=True, chunk_size=16, num_open_loop_steps=16, task_suite_name="libero_10",
+        trained_with_image_aug=True, chunk_size=16, num_open_loop_steps=16, task_suite_name=args.suite,
         randomize_seed=False, data_collection=False, available_gpus="0", seed=195,
         use_variance_scale=False, deterministic=True, ar_future_prediction=False, ar_value_prediction=False,
         use_jpeg_compression=True, flip_images=True, num_denoising_steps_action=steps,
@@ -367,7 +371,7 @@ def main():
     hook = FeatureHook(model)
     print(f"[runner] feature hook: {hook.where}")
 
-    suite = benchmark.get_benchmark_dict()["libero_10"]()
+    suite = benchmark.get_benchmark_dict()[args.suite]()
     max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
     by_task = {}
     for r in todo:
@@ -542,7 +546,7 @@ def main():
                 peak_mem_gib=round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
                 camera_shift=cam_shift, camera_applied=bool(camera_applied), noise_std=noise_std, steps=steps,
                 quant_bits=run_cfg["quant_bits"], skipped_blocks=run_cfg.get("skipped_blocks"), goal=goal_info(env),
-                reset_fix=args.reset_fix, noise_seed_offset=args.noise_seed_offset,
+                reset_fix=args.reset_fix, noise_seed_offset=args.noise_seed_offset, suite=args.suite,
                 git_commit=commit, config_sha256=cfg_hash, finished_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             )
             with open(jsonl, "a") as f:

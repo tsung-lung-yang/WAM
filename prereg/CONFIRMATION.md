@@ -46,3 +46,16 @@ way (`logs/deviations.md`). This file fixes what is tested on new episodes. Chan
 ## What counts as support
 H1 and H4 are the claims of the paper; H2(a) is the main example. If H2(a) fails, 128 px is reported as 'no reliable
 shift' and the example is 48 px only (success changed). Exploration numbers are never pooled with confirmation numbers.
+
+## Second suite (fixed 2026-12-21 07:40, before any episode of it)
+- LIBERO-Goal, same checkpoint, camera perturbation only. `prereg/suite2_manifest.csv`: 300 episodes (10 fit / 20 eval
+  initial states per task). `prereg/suite2_calib_manifest.csv`: 60 other episodes, used only to choose the shift.
+- Shift: chosen by `scripts/run_suite2.py` so that A0 succeeds in 50-75% of the calibration episodes (rule in that file);
+  the suite is dropped if A0 without perturbation succeeds in less than 80% of them.
+- Settings, 300 episodes each: A0, 128 px, 1 step, 48 px. No A0n here: run-to-run variation is taken from the
+  confirmation set.
+- Thresholds and probe are fitted on the fit split of this suite's A0 (same recipe as before); 'changed', the alarm-rate
+  cut and the repair rule are the frozen ones. Evaluation on the eval split (200).
+- Hypotheses: H1, H2 and H4 as above, on this suite's 18 cells. This is a replication on other tasks with a re-fitted
+  monitor, not a transfer test of the LIBERO-10 thresholds.
+- If the suite is dropped or the shift cannot be calibrated, the paper states results for one suite only.
