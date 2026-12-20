@@ -189,6 +189,15 @@ def main():
         decide(name, "200 confirmation episodes (no stopping rule; analysis after all settings are done)",
                f"{label}: {len(r)} episodes, success {np.mean([x['success'] for x in r]):.3f}, {np.mean([x['episode_seconds'] for x in r]):.0f} s/episode")
     log("all confirmation runs done")
+    # Next stage (second task suite). The file is looked up only now, so it can arrive by `git pull` while this
+    # process is running: no restart is needed to chain it.
+    nxt = REPO / "scripts" / "run_suite2.py"
+    if args.dry_run:
+        return
+    if nxt.exists():
+        log(f"starting next stage: {nxt.name}")
+        sys.exit(subprocess.run([sys.executable, str(nxt)]).returncode)
+    log(f"no next stage found ({nxt.name} is not in the repository): the GPU is idle from here")
 
 
 if __name__ == "__main__":

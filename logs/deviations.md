@@ -315,3 +315,8 @@ Predictions for A7_c21s24:
 prereg/CONFIRMATION.md. Speed table: read from the per-query latency already stored in every rollout, no separate run.
 SteerQuant is not queued: it needs manual setup (clone, downloads, calibration) that has never been executed
 (docs/steerquant_setup.md); calibration memory and time are unknown.
+
+## 2026-12-21 07:35 — chaining
+
+scripts/run_confirm.py starts scripts/run_suite2.py when the confirmation runs are done, if that file exists at that
+moment. The second-suite stage is not written yet; it can be added by `git pull` while the confirmation runs are going.
