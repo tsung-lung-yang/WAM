@@ -215,3 +215,37 @@ Test cells: caching and 2-block skipping (untouched), then the confirmation runs
   will mostly return 'no alarm at all'; this is a property of the rule, not a finding.
 - The cut (median), subset minimum (15), n values and draw count are frozen. The five runs seen so far informed the
   design; caching and 2-block skipping are the untouched cells.
+
+## 2026-12-20 22:50 — 128 px final, caching checks are a null, order changed (block skipping before caching)
+
+128 px, 300 episodes, against the predictions logged 12/19 22:45
+- success within 5 points of A0: confirmed (-1.3; registered P0 holds).
+- value threshold unchanged: confirmed (coverage 0.891 -> 0.921, alarm rate 0.210 -> 0.213).
+- probe coverage drops by at least 0.15: NOT met, narrowly (0.870 -> 0.735, -0.135). The shift is real (alarm rate
+  0.293 -> 0.433) but moderate; it must not be described as a broken threshold.
+- alarm-rate statistic on this run: 6 of 6 cells right (probe flagged and changed; real change 0.233 -> 0.297, below the
+  0.07 cut, coverage change -0.09, below the 0.10 'changed' cut).
+
+Caching, first-query checks (21:46 to 22:12), against the criterion logged 12/19
+- 21 / 14 / 7 blocks reused on denoising steps 1 and 3 of 0..4: action ratio 0.755 / 0.756 / 0.755, feature shift 0.02,
+  probe-score shift +0.01 / +0.02 / +0.02. These equal the 3-step check (0.758, 0.01, +0.02), i.e. the floor for
+  'nothing changed'. Number of cached blocks makes no difference.
+- Reading: with this sampler the final denoising step determines the output (3 steps were already indistinguishable from
+  5), so reuse confined to intermediate steps cannot show. By the logged criterion (|probe-score shift| >= 0.5) the
+  prediction is 'no probe shift', and a 300-episode run would be a second noise-floor run.
+- The selection rule picked 14 blocks on a tie in the third decimal; that choice carries no information.
+- Not yet confirmed from the console: the self-check line with the reuse count (the checks did not exit, so it is > 0).
+
+Change: order A5, A1, A8, A4, A7 (was ..., A7, A4), so the night goes to 2-block skipping instead of an expected null.
+The caching run (11 episodes done) is kept on disk and resumes after block skipping unless replaced. To be decided
+12/21: a caching variant that also reuses on the final step (--cache-steps, e.g. "2,4"), first-query check first.
+
+Prediction logged before any run: 96 px. Success within 5 points of A0; same-outcome probe shift between 0.7 and 0.9;
+probe coverage drops by at least 0.15. (First-query probe shift 48/64/96/128 px: +1.22, +1.12, +0.80, +0.68; the two
+strengths with full runs gave +1.31 and +0.66.)
+
+repair2.py, first real run (17:39): value-anchored alignment did not remove the over-correction (48 px real change
+0.98/0.35, imagined 0.99/0.12): dropped. Re-fitting with all 100 labels gives 48 px detection 0.35 to 0.52 against A0's
+0.43 to 0.60: part of the detection loss is discrimination, not threshold. The 'ok' criterion (match A0's numbers) is the
+wrong yardstick for labeled re-fitting, whose target is 0.90 coverage; for confirmation the criterion is |coverage - 0.90|,
+with detection compared against the all-labels re-fit. No further repair variants will be designed on these runs.
