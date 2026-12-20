@@ -157,3 +157,30 @@ Because of that, a second label-free statistic is added now and FIXED before any
 the change in the share of all episodes above the inherited threshold, flagged at |change| >= 0.07. The cut was
 chosen after seeing these 24 cells (two worked by hand), so its performance on them is not evidence. The runs
 still to come (48 px complete, 3 steps, 128 px, caching, 2 blocks) are the test set for both statistics.
+
+## 2026-12-20 17:30 — outcomes of logged predictions, two corrections, and a repair comparison script (exploratory)
+
+Prediction outcomes
+- 3 steps (logged 12/19): success within noise (final -2.0, flips 17 lost / 13 gained, p 0.585): confirmed. Built-in thresholds
+  unchanged: confirmed. Sample disagreement would show a graded version of the 1-step collapse: WRONG, no change
+  (diversity ratio 0.98, no cell flagged, none changed).
+- 128 px (logged 12/19 22:45), interim at 183 of 300 episodes: success within noise (+2.7): on track. Value threshold
+  unchanged: on track. Probe coverage drops by at least 0.15: borderline (eval split -0.137, all episodes -0.150).
+  Final verdict to be written when the run ends.
+
+Corrections to earlier statements
+- "1 step lowers success by 4 points": the 3-step run, which nobody expects to change behaviour, flips about 30 episodes (11%)
+  and moves AUROCs by up to 0.05. The 1-step drop (28 lost / 16 gained, p 0.096) is not distinguishable from that floor.
+- "Accelerations add failures that are quieter for the monitors": the same low AUROC on newly failed episodes appears under
+  3 steps (0.69 vs 0.83 on persistent failures). Restated: episodes whose outcome flips between two runs are marginal and
+  hard for every monitor, with or without acceleration; accelerations that lower success add more of them.
+
+New script, scripts/repair.py (CPU only, exploratory, written after seeing all results to date)
+- Motivation: ungated quantile alignment (P3) repaired the shifted monitors but lowered detection of monitors that were
+  fine, and over-corrected when success dropped.
+- Compares: none / full alignment / alignment gated by the alarm-rate statistic (cut 0.07, as fixed on 12/19) /
+  lower-half affine alignment (5th to 50th percentiles) / gated lower-half / probe feature re-centring.
+- Criteria fixed here before running on real data: 'ok' = coverage within 0.05 of A0's and detection not more than 0.05
+  below A0's; 'harm' = worse than doing nothing by more than 0.05 on either.
+- Not tuned on real data yet. Percentile range, gate cut and criteria are frozen as written; any later change is a deviation.
+- Runs finishing after this entry (128 px final, caching, 2 blocks) are the untouched cells for this comparison.
