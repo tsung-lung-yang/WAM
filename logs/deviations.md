@@ -249,3 +249,15 @@ repair2.py, first real run (17:39): value-anchored alignment did not remove the 
 0.43 to 0.60: part of the detection loss is discrimination, not threshold. The 'ok' criterion (match A0's numbers) is the
 wrong yardstick for labeled re-fitting, whose target is 0.90 coverage; for confirmation the criterion is |coverage - 0.90|,
 with detection compared against the all-labels re-fit. No further repair variants will be designed on these runs.
+
+## 2026-12-20 22:55 — 96 px queued before block skipping (entry "A9"), exploratory
+
+Reason: the three resolution strengths with first-query checks order monotonically and the two with full runs match the
+check (+1.31 / +0.66 measured against +1.22 / +0.68). 128 px left success unchanged but its probe shift fell just short
+of the 0.15 mark. 96 px has nearly the same first-query action change as 128 px (2.98 vs 2.82) and a larger probe shift
+(+0.80), so it is the candidate for a clear 'success unchanged, bolt-on monitor shifted' case and a third dose point on
+the same episodes. Block skipping is a control from a less common family and moves behind it.
+Prediction: as logged at 22:50 (success within 5 points; same-outcome probe shift 0.7 to 0.9; probe coverage down by at
+least 0.15). Additional, logged now: value threshold unchanged (|coverage change| < 0.05); alarm-rate statistic flags the
+probe and does not flag the value head.
+Order: A5, A1, A8, A9, A4, A7. Run name A5_res96 (setting A5), same manifest and seeds.
