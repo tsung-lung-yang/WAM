@@ -274,3 +274,8 @@ Order: A5, A1, A8, A9, A4, A7. Run name A5_res96 (setting A5), same manifest and
 - Prediction (criterion as logged 12/19): the probe's threshold shifts iff the first-query probe-score |shift| >= 0.5.
   Guess before the check: reuse on the final step is visible (action ratio above the 0.76 floor) for 21 blocks; no
   guess about direction. Low confidence.
+
+## 2026-12-20 23:00 — queue ends after caching (user decision)
+
+Order: A5, A1, A8, A7. 96 px (A9) and block skipping (A4) are removed from the queue; their code paths, first-query
+checks and the 47 episodes of 4-block skipping stay on disk. If every caching strength is excluded the pipeline stops.
