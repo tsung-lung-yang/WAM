@@ -279,3 +279,18 @@ Order: A5, A1, A8, A9, A4, A7. Run name A5_res96 (setting A5), same manifest and
 
 Order: A5, A1, A8, A7. 96 px (A9) and block skipping (A4) are removed from the queue; their code paths, first-query
 checks and the 47 episodes of 4-block skipping stay on disk. If every caching strength is excluded the pipeline stops.
+
+## 2026-12-20 23:30 — caching with reuse on steps 2,4: checks passed; predictions before the 300-episode run (3 episodes done)
+
+Self-check on the real model: 5 network calls per query; 42 / 28 / 14 block evaluations reused for 21 / 14 / 7 blocks,
+as expected. The one-call-per-step assumption holds.
+First-query checks (60 observations, two samples): action ratio 1.457 / 1.234 / 1.109 (floor 0.76), ordered by strength;
+for 21 blocks: value +0.24 sd, imagined -0.13, sampling diversity -0.41, feature shift 0.43, probe score -0.05.
+Selected: 21 blocks. The machine is running the Step 60 order (Step 61 was not pulled before the restart), so 96 px and
+block skipping follow caching unless the run is stopped by hand.
+Predictions for A7_c21s24:
+- success within 5 points of A0 (action change is of the size of 1 step);
+- probe: threshold unchanged (|first-query probe shift| 0.05 < 0.5, criterion of 12/19); alarm-rate change below 0.07;
+- value head: threshold unchanged (|coverage change| < 0.05) despite the +0.24 sd first-query shift;
+- sample disagreement: detection lower than A0's, in the direction of the 1-step collapse but weaker; alarm rate down.
+  Low confidence whether it crosses the 0.07 cut.
