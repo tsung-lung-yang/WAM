@@ -184,3 +184,19 @@ New script, scripts/repair.py (CPU only, exploratory, written after seeing all r
   below A0's; 'harm' = worse than doing nothing by more than 0.05 on either.
 - Not tuned on real data yet. Percentile range, gate cut and criteria are frozen as written; any later change is a deviation.
 - Runs finishing after this entry (128 px final, caching, 2 blocks) are the untouched cells for this comparison.
+
+## 2026-12-20 17:40 — repair.py: first real run, a defect in the 'harm' criterion, and a per-monitor rule frozen for later runs
+
+First real run (1 step, 3 steps, 5 bit, 48 px, 128 px at 190 episodes): ok / harmed out of 30 cells: none 10/0, full 7/15,
+gated 11/8, lower 7/16, g-lower 11/6; probe re-centring 2/3 of 5.
+- Lower-half alignment FAILED as a general method: it destroys value-type signals when success drops (48 px value
+  1.00/0.00, 5 bit value 1.00/0.10) and cannot repair sample disagreement under 1 step (1.00/0.01).
+- It is the best option for the probe only (48 px: 0.85/0.59 vs A0 0.85/0.57; 128 px: 0.84/0.59 vs A0 0.89/0.59).
+- The gate never fired on the value head (5 of 5 runs), so gating removes the harm to it.
+- Defect in the criterion frozen at 17:30: 'harm' compared detection with the inherited threshold's detection, which is
+  inflated when that threshold is too low (48 px probe 0.82). Cells that land on A0's numbers were counted as harmed.
+  Added 'harmed (vs A0)': coverage error grows by > 0.05, or detection shortfall below A0 grows by > 0.05. Both reported.
+- The 0.05 'ok' band is tighter than the noise floor (3 steps, nothing done: 3 of 6 ok). Kept as is; read against that row.
+Rule frozen now, chosen AFTER seeing these five runs (so they cannot test it): leave a signal untouched unless its alarm
+rate changed by >= 0.07; if flagged, probe -> lower-half alignment, any other signal -> full alignment.
+Test cells: caching and 2-block skipping (untouched), then the confirmation runs.

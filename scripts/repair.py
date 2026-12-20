@@ -39,7 +39,7 @@ from wamaudit.monitors import Probe  # noqa: E402
 
 SIG = ["M-V", "M-V2", "M-I", "M-P", "M-A", "M-R"]
 NAME = {"M-V": "value", "M-V2": "value rise", "M-I": "imagined", "M-P": "probe", "M-A": "disagreement", "M-R": "real change"}
-STRATS = ["none", "full", "gated", "lower", "g-lower"]
+STRATS = ["none", "full", "gated", "lower", "g-lower", "rule"]
 QS = np.arange(5, 55, 5)
 
 
@@ -71,7 +71,7 @@ runs = A.runs
 if runs is None:
     runs = sorted(p.name[len(RM.TAG) + 1:] for p in RM.RUNS.glob(f"{RM.TAG}_A*")
                   if not p.name.endswith("_check") and p.name != f"{RM.TAG}_A0")
-tally = {s: dict(ok=0, harm=0, err=[], n=0) for s in STRATS + ["recentre"]}
+tally = {s: dict(ok=0, harm=0, harm2=0, err=[], n=0) for s in STRATS + ["recentre"]}
 print(f"tag {RM.TAG}. EXPLORATORY. cells show coverage/detection; reference = A0 on the same eval episodes.\n")
 for run in runs:
     if len(RM.load(run)) < A.min_rollouts:
@@ -97,8 +97,11 @@ for run in runs:
         ok = abs(c - c0) <= 0.05 and (d0 - d) <= 0.05
         harm = strat != "none" and ((abs(c - c0) - abs(cn - c0)) > 0.05 or (dn - d) > 0.05)
         t = tally[strat]
-        t["ok"] += ok; t["harm"] += harm; t["err"].append(abs(c - c0)); t["n"] += 1
-        return ("+" if ok else " ") + ("!" if harm else " ")
+        # harm2 (added 12/20 after the first real run): measured against A0, not against the inherited threshold's detection,
+        # which is inflated whenever that threshold has become too low.
+        harm2 = strat != "none" and ((abs(c - c0) - abs(cn - c0)) > 0.05 or (max(0.0, d0 - d) - max(0.0, d0 - dn)) > 0.05)
+        t["ok"] += ok; t["harm"] += harm; t["harm2"] += harm2; t["err"].append(abs(c - c0)); t["n"] += 1
+        return ("+" if ok else " ") + ("!" if harm2 else " ")
 
     for s in SIG:
         cal = [r["scores"][s] for r in fit_ok if np.isfinite(r["scores"].get(s, np.nan))]
@@ -114,6 +117,8 @@ for run in runs:
         maps = {"none": lambda x: x, "full": M.quantile_align(rt, rs), "lower": lower_map(rt, rs)}
         maps["gated"] = maps["full"] if gate else maps["none"]
         maps["g-lower"] = maps["lower"] if gate else maps["none"]
+        # rule frozen 12/20 17:40: untouched unless flagged; flagged probe -> lower-half; any other flagged signal -> full
+        maps["rule"] = maps["none"] if not gate else (maps["lower"] if s == "M-P" else maps["full"])
         c0, d0 = float(np.mean(x0[e0] <= tau)), float(np.mean(x0[~e0] > tau))
         res = {k: (float(np.mean(np.asarray(g(x1))[e1] <= tau)), float(np.mean(np.asarray(g(x1))[~e1] > tau))) for k, g in maps.items()}
         cn, dn = res["none"]
@@ -146,10 +151,10 @@ for run in runs:
         print(f"   (feature re-centring not available: {e})")
     print()
 
-print("'+' = within 0.05 of A0's coverage and detection not more than 0.05 below A0's;  '!' = worse than doing nothing by more than 0.05.")
-print(f"{'strategy':<10}{'cells':>6}{'ok':>5}{'harmed':>8}{'mean |coverage error|':>24}")
+print("'+' = within 0.05 of A0's coverage and detection not more than 0.05 below A0's;  '!' = further from A0 than doing nothing, by more than 0.05 (coverage error, or detection shortfall below A0).")
+print(f"{'strategy':<10}{'cells':>6}{'ok':>5}{'harmed(vs A0)':>15}{'harmed(old rule)':>18}{'mean |coverage error|':>24}")
 for s in STRATS + ["recentre"]:
     t = tally[s]
     if t["n"]:
-        print(f"{s:<10}{t['n']:>6}{t['ok']:>5}{t['harm']:>8}{np.mean(t['err']):>24.3f}")
+        print(f"{s:<10}{t['n']:>6}{t['ok']:>5}{t['harm2']:>15}{t['harm']:>18}{np.mean(t['err']):>24.3f}")
 print("coverage error alone flatters strategies that buy coverage by giving up detection: read it together with 'harmed'.")
