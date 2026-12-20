@@ -200,3 +200,18 @@ gated 11/8, lower 7/16, g-lower 11/6; probe re-centring 2/3 of 5.
 Rule frozen now, chosen AFTER seeing these five runs (so they cannot test it): leave a signal untouched unless its alarm
 rate changed by >= 0.07; if flagged, probe -> lower-half alignment, any other signal -> full alignment.
 Test cells: caching and 2-block skipping (untouched), then the confirmation runs.
+
+## 2026-12-20 17:50 — scripts/repair2.py: noise-based bands, value-anchored alignment, label-cost curve (exploratory, frozen before any real run)
+
+- Bands replace the fixed 0.05: largest |coverage difference| and largest detection shortfall of the 3-step run against A0
+  under inherited thresholds (six signals), each floored at 0.03. The 3-step run is the reference and is not scored.
+- Value-anchored alignment: keep episodes with value score <= the A0 fit-split median of the value score, in both the A0
+  and the accelerated unlabeled fit-split sets; quantile-align the other four signals on those subsets. Not applied to the
+  two value signals. Needs at least 15 episodes in each subset, otherwise nothing is done. 'g-anchor' adds the 0.07 gate.
+  Stated expectation before running: more likely than not it does NOT fix the over-correction (the value head's AUROC is
+  about 0.84, so the confident half is not purely successes).
+- Label cost: 0.90 conformal threshold re-fitted on n = 10, 20, 30, 50, all labeled accelerated fit-split episodes, 200
+  random draws, seed 0. Known in advance: the 0.90 conformal rule needs 9 successes to give a finite threshold, so n = 10
+  will mostly return 'no alarm at all'; this is a property of the rule, not a finding.
+- The cut (median), subset minimum (15), n values and draw count are frozen. The five runs seen so far informed the
+  design; caching and 2-block skipping are the untouched cells.
