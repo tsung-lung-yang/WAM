@@ -9,7 +9,7 @@ Stage 1  validate the reset fix. The exploration runs showed that the first obse
          The level passes if the first observation latent agrees (max abs difference < 0.02) for every shared episode in
          X-Y and Y-Z. Level 0 (old behaviour) is run as X and Y only, as a control that the comparison can see the problem.
 Stage 2  200 episodes per setting on prereg/confirm_manifest.csv with the chosen level, two samples per query:
-         A0, 128 px, 1 step, 48 px, A0 with other sampling noise (run-to-run variation).
+         A0, 128 px, 1 step, 48 px, A0 with other sampling noise (run-to-run variation), 5 bit, caching.
 
     python scripts/run_confirm.py            # run / resume
     python scripts/run_confirm.py --status   # what exists
@@ -49,6 +49,8 @@ MAIN = [  # (run name, runner setting, extra arguments, description)
     ("A1_1step", "A1", ["--steps", "1"], "1 denoising step"),
     ("A5_res48", "A5", ["--image-res", "48"], "camera images reduced to 48 px per side"),
     ("A0n", "A0", ["--noise-seed-offset", "500000"], "baseline with other sampling noise (run-to-run variation)"),
+    ("A2_5bit", "A2", ["--quant-bits", "5"], "5-bit simulated quantization"),
+    ("A7_c21s24", "A7", ["--cache-blocks", "21", "--cache-steps", "2,4"], "21 of 28 blocks reuse their previous-step output on denoising steps 2 and 4"),
 ]
 
 

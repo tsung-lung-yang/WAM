@@ -8,7 +8,9 @@ way (`logs/deviations.md`). This file fixes what is tested on new episodes. Chan
   200 episodes, camera shift 0.165 m, new seed ranges. 50 of them (listed in `confirm_calibration_overlap.txt`) were
   touched when the shift magnitude was calibrated; all are used, and every result is also reported without them.
 - Settings, 200 episodes each, two action samples per query: A0; 128 px; 1 step; 48 px; A0n (A0 with other sampling
-  noise). Order of running: as listed. No stopping rule, no interim decision.
+  noise); 5-bit simulated quantization; caching (21 of 28 blocks reuse their previous-step output on denoising steps 2
+  and 4). Order of running: as listed. No stopping rule, no interim decision. (5 bit and caching added 07:30 on
+  12/21, before any confirmation episode existed.)
 - Reset: `--reset-fix` level chosen by `scripts/run_confirm.py` stage 1 (pass = identical first observation across
   three run histories). If no level passes, level 2 is used and pairing is described as approximate.
 
@@ -24,19 +26,22 @@ way (`logs/deviations.md`). This file fixes what is tested on new episodes. Chan
 - Intervals: 95% bootstrap over episodes, paired by episode id, 2000 resamples, seed 0.
 
 ## Hypotheses
-- H1 built-in value head transfers. For 128 px, 1 step and 48 px, the coverage difference to A0 of the value signal
+- H1 built-in value head transfers. For 128 px, 1 step, 48 px, 5 bit and caching, the coverage difference to A0 of the value signal
   (M-V) has a 95% interval inside [-0.10, +0.10]. Same statement reported for M-V2.
 - H2 bolt-on monitors shift. (a) 128 px: probe coverage lower than A0's, interval excludes 0. (b) 48 px: probe and
   real-change (M-R) coverage lower by at least 0.15, intervals exclude 0. (c) 1 step: alarm rate of sample disagreement
   (M-A) below half of A0's.
 - H3 success. 128 px and 1 step: success gap to A0 not larger in size than 5 points or than twice |A0n - A0|,
   whichever is larger. 48 px: lower by at least 5 points.
-- H4 label-free check. Over the 18 cells (3 settings x 6 signals M-V, M-V2, M-I, M-P, M-A, M-R): no changed cell is
+- H4 label-free check. Over the 30 cells (5 settings x 6 signals M-V, M-V2, M-I, M-P, M-A, M-R): no changed cell is
   left unflagged. Reported with it: number of flagged cells that did not change, and the 6 cells of A0n against A0
   (expected: none flagged, none changed).
 - H5 repair. For every flagged cell, |coverage - coverage of A0| after the rule is smaller than before it; for every
   unflagged cell nothing is done. Detection after repair is reported against a threshold re-fitted with all labels of
   the alignment episodes (the ceiling), not against A0.
+
+- Caching: no cell flagged and none changed. 5 bit: no directional claim beyond H1 and H4.
+- Latency: mean seconds per query is recorded in every rollout; the speed table is read from these runs, no extra run.
 
 ## What counts as support
 H1 and H4 are the claims of the paper; H2(a) is the main example. If H2(a) fails, 128 px is reported as 'no reliable

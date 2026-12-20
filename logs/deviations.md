@@ -308,3 +308,10 @@ Predictions for A7_c21s24:
 - User decisions 12/21: no 96 px; minimal version = reset fix, confirmation, second task suite (calibration + main
   comparison). The second suite needs a --suite option in the runner, not written yet.
 - The unpulled commit 'Step 63' (96 px queued) was dropped; history continues from Step 62.
+
+## 2026-12-21 07:30 — confirmation set extended before its first episode (user decision)
+
+5-bit simulated quantization and caching (21 blocks, steps 2 and 4) are run after A0n; H1 and H4 are extended to them in
+prereg/CONFIRMATION.md. Speed table: read from the per-query latency already stored in every rollout, no separate run.
+SteerQuant is not queued: it needs manual setup (clone, downloads, calibration) that has never been executed
+(docs/steerquant_setup.md); calibration memory and time are unknown.
