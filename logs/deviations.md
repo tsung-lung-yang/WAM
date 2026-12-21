@@ -366,3 +366,21 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Fix: with --force, only complete settings are analysed, every setting-specific step is skipped when its setting is
   missing, and the verdict block is labelled as an interim look. Behaviour with all seven settings complete is unchanged.
 - Nothing about the monitor, thresholds, hypotheses or the queue was changed.
+
+## 2026-12-22 06:35 — second interim look at confirmation monitor numbers (00:16); success of 1 step; status of a possible version 2
+
+- 00:16, scripts/confirm_analysis.py --force with A0 and 128 px complete (user decision; the protocol says the analysis
+  runs once, at the end). Seen: all sections for these two settings. Main numbers: value coverage change +0.002 (M-V) and
+  -0.016 (M-V2); probe -0.231 [-0.321, -0.137]; real change -0.131; H4 has two unflagged 'changed' cells (M-V and M-V2,
+  detection lower by 0.14 with unchanged coverage); monitor v1 AUROC gain +0.070 [+0.014, +0.131] over two settings;
+  HM2 at 128 px -0.135 [-0.231, -0.054], outside the +-0.10 band, so HM2 for 128 px will fail in the final analysis
+  as well (same episodes); ablations for these two settings were printed too.
+- Nothing was changed: monitor v1, thresholds, rules, hypotheses, queue. The registered analysis still runs once all seven
+  settings are complete and is the one that is reported, together with the fact of this look.
+- Consequence for a version 2. The idea 'drop the probe when the check flags it' was put forward after this look. It is
+  therefore NOT independent of the confirmation data, even though the reason for it (built-in signals keep their scale)
+  was logged before. Version 2 may be tested on the second suite only, and the paper must state when the idea arose.
+- Success (no monitor quantity), 200 paired episodes: 1 step 0.555 against A0 0.610, -5.5 points, 18 lost / 7 gained
+  (two-sided sign test 0.043). Exploration: -4.0, 28 / 16 (0.096). Same direction in both independent sets, so the
+  12/20 statement 'not distinguishable from noise' should be read as 'not shown by that set alone'.
+- 48 px interim at 55 episodes: 0.527 against 0.582, 8 lost / 5 gained.
