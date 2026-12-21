@@ -97,8 +97,14 @@ short = [n for n in SETS if counts[n] < len(manifest)]
 print(f"confirmation episodes per setting: " + ", ".join(f"{LABEL[n]} {counts[n]}" for n in SETS))
 if short and not A.force:
     sys.exit(f"not all settings are complete ({', '.join(LABEL[n] for n in short)}): the registered analysis runs once, at the end.")
+INTERIM = bool(short)
 if short:
     print("WARNING: --force used on incomplete runs. This is an interim look and must be reported as one.")
+    SETS = [n for n in SETS if counts[n] >= len(manifest)]
+    ACC = [n for n in ACC if n in SETS]
+    print(f"interim look: only complete settings are analysed ({', '.join(LABEL[n] for n in SETS)}); every number below is partial")
+    if "A0" not in SETS:
+        sys.exit("A0 is not complete: nothing to compare against")
 rows = list(cam)
 for n in SETS:
     with_arrays(conf[n], feats, npz)
@@ -151,9 +157,12 @@ for s in SIG:
 # ------------------------------------------------------------------------------------------------------------ H3
 print("\nH3 success")
 s0 = ok("A0", ids).mean()
-noise = abs(ok("A0n", ids).mean() - s0) * 100 if counts["A0n"] else np.nan
+noise = abs(ok("A0n", ids).mean() - s0) * 100 if "A0n" in SETS else np.nan
 allow = max(5.0, 2 * noise) if np.isfinite(noise) else 5.0
-print(f"   A0 {s0:.3f}; A0 with other sampling noise {ok('A0n', ids).mean():.3f} (|difference| {noise:.1f} points); allowed gap {allow:.1f} points")
+if "A0n" in SETS:
+    print(f"   A0 {s0:.3f}; A0 with other sampling noise {ok('A0n', ids).mean():.3f} (|difference| {noise:.1f} points); allowed gap {allow:.1f} points")
+else:
+    print(f"   A0 {s0:.3f}; A0 with other sampling noise not available yet: allowed gap taken as {allow:.1f} points (provisional)")
 for n in ACC:
     a, b = ok("A0", ids), ok(n, ids)
     gap = (b.mean() - a.mean()) * 100
@@ -168,7 +177,7 @@ for n in ACC:
 print("\nH1 / H2 / H4  coverage and detection under the frozen thresholds, all episodes; flag = alarm-rate change on the alignment episodes")
 print(f"   {'setting':<15}{'signal':<6}{'cov A0':>8}{'here':>7}{'difference [95% CI]':>26}{'det A0':>8}{'here':>7}{'changed':>9}{'alarm A0 -> here':>19}{'flag':>6}")
 cells, cover = [], {}
-for n in ACC + ["A0n"]:
+for n in ACC + (["A0n"] if "A0n" in SETS else []):
     for s in SIG:
         x0, x1, g0, g1 = sc("A0", s, ids), sc(n, s, ids), ok("A0", ids), ok(n, ids)
         (c0, d0), (c1, d1) = cov_det(x0, g0, tau[s]), cov_det(x1, g1, tau[s])
@@ -184,15 +193,17 @@ for n in ACC:
     for s in ("M-V", "M-V2"):
         d, lo, hi, _, _ = cover[(n, s)]
         verdict[f"H1 {s} {LABEL[n]} within +-0.10"] = lo >= -0.10 and hi <= 0.10
-d, lo, hi, _, _ = cover[("A5_res128", "M-P")]
-verdict["H2a 128 px probe coverage lower"] = hi < 0
+if ("A5_res128", "M-P") in cover:
+    d, lo, hi, _, _ = cover[("A5_res128", "M-P")]
+    verdict["H2a 128 px probe coverage lower"] = hi < 0
 for s in ("M-P", "M-R"):
-    d, lo, hi, _, _ = cover[("A5_res48", s)]
-    verdict[f"H2b 48 px {s} lower by >= 0.15"] = d <= -0.15 and hi < 0
-_, _, _, a0r, a1r = cover[("A1_1step", "M-A")]
-al0, al1 = float(np.mean(sc("A0", "M-A", ids) > tau["M-A"])), float(np.mean(sc("A1_1step", "M-A", ids) > tau["M-A"]))
-verdict["H2c 1 step disagreement alarm rate below half of A0's"] = al1 < 0.5 * al0
-print(f"   H2c: alarm rate of sample disagreement, all episodes: A0 {al0:.3f}, 1 step {al1:.3f}")
+    if ("A5_res48", s) in cover:
+        d, lo, hi, _, _ = cover[("A5_res48", s)]
+        verdict[f"H2b 48 px {s} lower by >= 0.15"] = d <= -0.15 and hi < 0
+if "A1_1step" in SETS:
+    al0, al1 = float(np.mean(sc("A0", "M-A", ids) > tau["M-A"])), float(np.mean(sc("A1_1step", "M-A", ids) > tau["M-A"]))
+    verdict["H2c 1 step disagreement alarm rate below half of A0's"] = al1 < 0.5 * al0
+    print(f"   H2c: alarm rate of sample disagreement, all episodes: A0 {al0:.3f}, 1 step {al1:.3f}")
 main = [c for c in cells if c[0] != "A0n"]
 hit = sum(c[2] and c[3] for c in main); miss = sum(c[2] and not c[3] for c in main); false = sum(c[3] and not c[2] for c in main)
 print(f"\n   H4 over {len(main)} cells: changed and flagged {hit} | changed, NOT flagged {miss} | flagged, not changed {false} | neither {len(main) - hit - miss - false}")
@@ -259,18 +270,18 @@ if spec and spec.get("chosen"):
     lo, hi = boot(gain, len(EV))
     print(f"   HM1 mean AUROC gain over V2 across {len(SETS)} settings: {g0:+.3f} [{lo:+.3f}, {hi:+.3f}]")
     verdict["HM1 monitor AUROC above the value readout"] = lo > 0
-    for n in ("A5_res128", "A1_1step", "A7_c21s24"):
+    for n in [x for x in ("A5_res128", "A1_1step", "A7_c21s24") if x in SETS]:
         x0, x1, a, b = X["A0"], X[n], ~Y["A0"], ~Y[n]
         d = cov_det(x1, b, tm)[0] - cov_det(x0, a, tm)[0]
         lo, hi = boot(lambda k: cov_det(x1[k], b[k], tm)[0] - cov_det(x0[k], a[k], tm)[0], len(EV))
         print(f"   HM2 {LABEL[n]:<8} coverage difference to A0 {d:+.3f} [{lo:+.3f}, {hi:+.3f}]")
         verdict[f"HM2 monitor threshold transfers, {LABEL[n]}"] = lo >= -0.10 and hi <= 0.10
     more, cov_ok = 0, True
-    for n in ACC + ["A0n"]:
+    for n in ACC + (["A0n"] if "A0n" in SETS else []):
         (cv, dv), (cm, dm) = cov_det(V2[n], ~Y[n], tau["M-V2"]), cov_det(X[n], ~Y[n], tm)
         more += dm >= dv
         cov_ok &= cm >= cv - 0.05
-    print(f"   HM3 detection at least that of V2 in {more} of 6 accelerated settings; coverage never more than 0.05 below V2's: {'yes' if cov_ok else 'NO'}")
+    print(f"   HM3 detection at least that of V2 in {more} of {len(ACC) + ("A0n" in SETS)} settings other than A0; coverage never more than 0.05 below V2's: {'yes' if cov_ok else 'NO'}")
     verdict["HM3 more failures caught at the inherited thresholds"] = more >= 5 and cov_ok
 
     print("\nBaselines on the evaluation episodes: AUROC per setting (single signals unrepaired, as deployed)")
@@ -295,6 +306,6 @@ if spec and spec.get("chosen"):
 else:
     print("\nNo combined monitor was put forward (prereg/monitor_v1.json): HM1-HM3 are void.")
 
-print("\nVERDICTS (rules in prereg/CONFIRMATION.md)")
+print("\nINTERIM LOOK: partial numbers only, NOT the registered verdicts" if INTERIM else "\nVERDICTS (rules in prereg/CONFIRMATION.md)")
 for k, v in verdict.items():
     print(f"   {'HOLDS' if v else 'fails':<6} {k}")

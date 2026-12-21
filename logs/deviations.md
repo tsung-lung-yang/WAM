@@ -352,3 +352,17 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   0.649, 14 lost and 4 gained (two-sided sign test about 0.03); t03 alone 0.95 -> 0.65. Exploration had -1.3 points
   over 300 episodes with t03 at +13. Nothing was changed because of this look. H3 for 128 px is at risk.
 - scripts/confirm_analysis.py written and run only on synthetic stand-ins.
+
+## 2026-12-22 00:20 — confirmation: 128 px final success; first run of the analysis script (interim, crashed); fix
+
+- 128 px, 200 confirmation episodes: success 0.500 against A0 0.610 (-11.0 points), 28 lost / 6 gained (two-sided sign
+  test about 0.0003), lower or equal in 9 of 10 tasks. Exploration had -1.3 (21 / 22). H3 for 128 px will fail unless
+  A0 with other sampling noise differs from A0 by more than 5.5 points. Cause of the discrepancy not identified
+  (different initial states, reset procedure, or both); the drop also appears in tasks whose exploration pairing was clean.
+- 00:14, user ran scripts/confirm_analysis.py --force with A0 and 128 px complete and 1 step at 14 episodes. The script
+  intersected episodes over every started setting (14 episodes) and then crashed on the missing A0n run. Before the
+  crash it printed section 0 (A0 coverage, detection and AUROC of six signals) on those 14 episodes, 7 successes and 7
+  failures. These numbers carry no information at that size and were not used for anything.
+- Fix: with --force, only complete settings are analysed, every setting-specific step is skipped when its setting is
+  missing, and the verdict block is labelled as an interim look. Behaviour with all seven settings complete is unchanged.
+- Nothing about the monitor, thresholds, hypotheses or the queue was changed.
