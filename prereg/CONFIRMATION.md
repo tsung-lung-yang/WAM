@@ -59,3 +59,22 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
 - Hypotheses: H1, H2 and H4 as above, on this suite's 18 cells. This is a replication on other tasks with a re-fitted
   monitor, not a transfer test of the LIBERO-10 thresholds.
 - If the suite is dropped or the shift cannot be calibrated, the paper states results for one suite only.
+
+## Combined monitor, version 1 (rule fixed 2026-12-21 09:15; no confirmation episode analysed yet)
+- Designed on the exploration runs only by `scripts/design_monitor.py`: seven fixed candidates, one fixed selection
+  rule, output frozen in `prereg/monitor_v1.json` (never overwritten). If the rule puts no candidate forward, the
+  hypotheses below are void and the paper reports that combining did not beat the value readout on exploration.
+- Reference to beat: the value-rise readout M-V2 (the stronger value readout on A0), with its own inherited threshold.
+- On the confirmation set the monitor uses the frozen means, sds, weights and threshold. Components listed as
+  repaired go through the frozen check-then-repair rule on the alignment episodes (first 10 manifest rows per task);
+  all numbers are computed on the other 100 episodes. On the second suite everything is re-fitted on that suite's A0
+  fit split by the same recipe, as for the other monitors.
+- HM1 better discrimination: mean over the confirmation settings (A0 and the six others) of AUROC(monitor) minus
+  AUROC(M-V2) is positive, 95% paired bootstrap interval excluding 0.
+- HM2 the threshold transfers: for 128 px, 1 step and caching, the monitor's coverage difference to A0 has a 95%
+  interval inside [-0.10, +0.10].
+- HM3 more failures caught: at the inherited thresholds, detection(monitor) >= detection(M-V2) in at least 5 of the 6
+  accelerated settings, while coverage(monitor) is not lower than coverage(M-V2) by more than 0.05 in any of them.
+- Support = HM1 and HM2. If HM1 fails, the conclusion is that the built-in value readout is not improved by combining.
+- This is version 1. Any later version is designed only on exploration data plus a written diagnosis of version 1's
+  result, and is tested on the second suite, not on the confirmation set again.

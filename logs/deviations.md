@@ -327,3 +327,10 @@ runner: --suite (default libero_10, unchanged). scripts/run_suite2.py: sanity ru
 calibration (band 0.50-0.75 on 60 episodes, at most 6 shifts), then A0 / 128 px / 1 step / 48 px, 300 episodes each on
 LIBERO-Goal. Control flow tested on synthetic outcomes only (four cases: accept at once, bisect up, bisect down, sanity
 stop). Not verified on the simulator: that the checkpoint solves LIBERO-Goal, and the episode length there.
+
+## 2026-12-21 09:15 — combined monitor, version 1: design script and hypotheses fixed before real data
+
+scripts/design_monitor.py and the 'Combined monitor' section of prereg/CONFIRMATION.md. Candidates and the selection rule
+were written from the diagnoses already logged, without running any of them on real data. Stated odds before running:
+about 50% that a combination has higher AUROC than the value readout on confirmation, 25-35% that the gain is clear,
+below 10% for a large gain. Tested on synthetic runs only (degenerate, control flow).
