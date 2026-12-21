@@ -78,3 +78,20 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
 - Support = HM1 and HM2. If HM1 fails, the conclusion is that the built-in value readout is not improved by combining.
 - This is version 1. Any later version is designed only on exploration data plus a written diagnosis of version 1's
   result, and is tested on the second suite, not on the confirmation set again.
+
+## Clarifications (2026-12-21 20:20; written with scripts/confirm_analysis.py, before any monitor number of a confirmation episode was computed)
+- Seen so far of the confirmation data: episode counts, success rates and seconds per episode (scripts/run_confirm.py
+  --status), and one paired success comparison of 128 px against A0 at 94 episodes (below). No score, threshold,
+  coverage, detection or AUROC.
+- Episode sets. H1, H2, H3 and the 'changed' label of H4 use all 200 episodes. The label-free flag of H4 is computed on
+  the alignment episodes (first 10 manifest rows per task), as it would be in use. H5 and everything about the combined
+  monitor use alignment episodes for the label-free steps and the other 100 for every reported number.
+- Reference for alignment and for the alarm-rate check: A0 on the same confirmation episodes.
+- HM3 counts the six settings other than A0 (128 px, 1 step, 48 px, A0 with other noise, 5 bit, caching).
+- Reading order. First the coverage of A0 on the confirmation episodes under the frozen thresholds. The exploration
+  runs reused one environment per task (first observations depended on earlier episodes in 5 of 10 tasks); the
+  confirmation runs rebuild the environment for every episode. If the built-in signals sit near 0.90 and the probe
+  does not, the probe's scale moved with the reset procedure; this is reported and no rule is changed.
+- Ablations of the combined monitor (descriptive, never used to change it): without the probe; probe not repaired;
+  plus sample disagreement; plus real change; each component alone.
+- The analysis script refuses to run before all seven settings have 200 episodes.

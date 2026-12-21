@@ -334,3 +334,21 @@ scripts/design_monitor.py and the 'Combined monitor' section of prereg/CONFIRMAT
 were written from the diagnoses already logged, without running any of them on real data. Stated odds before running:
 about 50% that a combination has higher AUROC than the value readout on confirmation, 25-35% that the gain is clear,
 below 10% for a large gain. Tested on synthetic runs only (degenerate, control flow).
+
+## 2026-12-21 20:20 — confirmation runs: reset fix outcome, combined monitor frozen, one interim look at success
+
+- Reset fix (stage 1 of run_confirm.py). Level 1 (re-seed before every reset) FAILED: 9 of 29 first observations differ
+  when the number of earlier resets differs (t03, t08, t09); 0 of 29 after full episodes. Level 2 (new environment per
+  episode) passed: 0 of 29 and 0 of 29. Control with the old behaviour: 11 of 29 differ, in t02, t03, t05, t08, t09, the
+  same five tasks as in the exploration runs. My explanation (random state consumed by earlier episodes) was only part
+  of it: re-seeding repaired two tasks. All confirmation and second-suite runs use level 2; cost about 2 s per episode.
+  The two 29-episode full runs (levels 1 and 2) gave the same success count, 17 of 29.
+- Combined monitor v1 frozen at 09:13 (commit 782827a): B2P = mean of standardised value rise, imagined change and
+  probe (probe through the check-then-repair rule). Exploration, eval split: AUROC 0.928 on A0 against 0.849 for the
+  value-rise readout, mean gain +0.086 over seven settings; detection 0.61-0.69 against 0.43-0.53 at coverage
+  0.86-0.94. The logistic candidate was the weakest combination. Selection and evaluation share the exploration data.
+- Confirmation A0: 200 episodes, success 0.610 (exploration 0.643), 78 failures.
+- Interim look, success only (no monitor quantity), 19:58: 128 px against A0 on the 94 episodes both had: 0.543 against
+  0.649, 14 lost and 4 gained (two-sided sign test about 0.03); t03 alone 0.95 -> 0.65. Exploration had -1.3 points
+  over 300 episodes with t03 at +13. Nothing was changed because of this look. H3 for 128 px is at risk.
+- scripts/confirm_analysis.py written and run only on synthetic stand-ins.
