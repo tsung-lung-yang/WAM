@@ -487,3 +487,16 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Consequences, written before the output is seen: (1) the main analysis (`--set conf`) keeps its status, no outcome of its
   episodes has been read in this form; (2) the secondary analysis on all 200 episodes contains the 100 seen here and is
   therefore no longer blind; the paper says so; (3) no rule, signal, threshold or monitor is changed because of it.
+
+## 2026-12-22 20:03 — output of the early look (100 label-free confirmation episodes, 5 settings, H = 16)
+
+- WAM-Guard v1 minus single signals, mean AUROC: +0.135 (V), +0.097 (V2), +0.136 (I), +0.127 (P), all intervals above 0
+  (exploration: +0.154, +0.126, +0.100, +0.093). C1 holds over the five settings. C3 fails narrowly against I (+0.244
+  [-0.010, +0.403]). For efficient methods only one setting (1 step) exists yet and C1 fails there against V2 and I.
+- Differs from exploration: (1) at the inherited levels the probe catches clearly MORE failures than v1 (difference -0.197
+  [-0.322, -0.087]) with far more false alarms (coverage 0.70 against 0.96); (2) leaving out value rise costs as much
+  as leaving out the others (A0 0.878 -> 0.828), so 'value rise adds little' does not repeat; (3) at H = 8 the probe alone
+  is as good as v1; (4) the split of failure types between I and P is not stable (M3b holds on A0, is reversed for 1 step);
+  (5) one correlation is 0.47 (V2 and P, failures), M1 fails on A0. M2 (gain as expected for independent errors) repeats: 0.98, 0.99.
+- Version 2 is worse than version 1 again in every flagged setting (0.826 / 0.794, 0.865 / 0.819, 0.863 / 0.819).
+- Nothing is changed because of this. The sentences of the paper concerned are rewritten from the main analysis only.
