@@ -121,3 +121,18 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
   weight quantization (SIMULATED: rounding error only, neither memory nor latency reduced here).
 - Input degradation: 128 px and 48 px. Images are shrunk and scaled back to their original size, so the number of visual
   tokens and the latency are unchanged. These settings are not acceleration and are not called that in the paper.
+
+## Clean comparison: only episodes still running (added 2026-12-22 17:15)
+- Reason: the registered readout at query T uses the last query of episodes that ended earlier, which favours successes
+  (logs/deviations.md, 12/22). The registered analyses stay as they are and are reported.
+- Known when this was written: the length check on the exploration runs; from the confirmation set the interim look of
+  12/22 00:16 (A0 and 128 px, registered readout) and success rates; from the second suite nothing, no episode exists.
+- Analysis: `scripts/clean_analysis.py`. At query H = T (median length of successful A0 fit episodes) only running episodes
+  and their first H queries enter the fit, the label-free steps and the evaluation. 3T/4 and T/2 are reported as well.
+  Same signals, same equal-weight mean, same check and repair as WAM-Guard v1 and v2; means, sds, probe and thresholds
+  are re-fitted on the running episodes of the A0 fit split (confirmation set: exploration A0; second suite: its own A0).
+- C1 mean over settings of AUROC(monitor) - AUROC(s): 95% paired interval above 0 for EVERY s in V, V2, I, P.
+- C2 the same for detection at the inherited 0.90 thresholds, and mean coverage at most 0.05 below that of any s.
+- Both over all settings and over the efficient methods alone. The claim 'better than the strongest single monitor' is
+  made only if C1 holds over all settings on the second suite. On the confirmation set C1 and C2 are reported as added
+  after registration. If C1 fails against some s, the paper names that s.

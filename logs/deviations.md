@@ -427,3 +427,22 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   known only through notes in Yeung's repository (open-loop replay, probe only, simulated int4/int8, AUC unchanged,
   coverage shifts, realignment repair). 'Monitors shift after efficiency changes' is therefore not a new claim here
   and is used as motivation only.
+
+## 2026-12-22 17:15 — result of the length check (exploration runs); strongest single signal is not the value readout; Bysani read in full
+
+- 37-48% of the successful evaluation episodes are over before query 16; 'still running at query 16' alone has AUROC
+  0.68-0.74. So the earlier numbers were inflated, most of all for the value readouts (A0: M-V2 0.849 -> 0.784 at H = 16).
+- With only running episodes, the unrepaired sum V2 + I + P against V2 at H = 16: AUROC gain +0.095 to +0.160 in all seven
+  settings, every interval above 0; averaged over settings 0.735 -> 0.859, detection 0.41 -> 0.63, coverage 0.86 -> 0.92.
+- The reference has to change. Among running episodes V2 is not the strongest single signal: averaged over settings,
+  AUROC at H = 16 is V 0.708, V2 0.735, I 0.761, P 0.769; the best one differs by setting. Against the best single
+  signal of each setting the gain is +0.040 to +0.104 at H = 16 and +0.043 to +0.080 at H = 12; about +0.02 at H = 8;
+  at H = 4 imagined change alone is better (mean 0.694 against 0.670). Those comparisons have no intervals yet.
+- The signals and the sum were chosen on these runs, so all of this is optimistic and none of it is a test.
+- scripts/clean_analysis.py: clean comparison against every single signal, label-free repair included, and the
+  explanation of why combining helps. Run so far on synthetic stand-ins only. Rules in prereg/CONFIRMATION.md.
+- Bysani, full text read (the 16:00 entry relied on notes). SmolVLA, LIBERO-Spatial, 200 episodes, linear probe only,
+  simulated 4/8-bit weights, activations from replayed trajectories. At one site and horizon AUC 0.766 -> 0.765 while
+  coverage of failures goes 0.77 -> 0.41; over all 15 cells AUC moves by up to 0.19, so 'AUC unchanged' is not general.
+  Repair: ridge map on paired activations (Duan 2606.15980). It also describes the episode-length leak (0.92 at
+  termination) and evaluates at a fixed horizon on surviving episodes: cite it for the clean comparison used here.
