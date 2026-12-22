@@ -95,3 +95,17 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
 - Ablations of the combined monitor (descriptive, never used to change it): without the probe; probe not repaired;
   plus sample disagreement; plus real change; each component alone.
 - The analysis script refuses to run before all seven settings have 200 episodes.
+
+## Second suite: combined monitors (added 2026-12-22 11:00, before any second-suite episode)
+- Known at this time from the confirmation set: the interim look of 12/22 00:16 (A0 and 128 px, all sections) and
+  success rates. Known from the second suite: nothing.
+- Analysis: `scripts/suite2_analysis.py`, one run after all four settings have 300 episodes. It refuses to run before
+  version 2 is frozen and committed (`prereg/monitor_v2.json`) or its absence is (`prereg/no_monitor_v2.md`).
+- Both versions are re-fitted on this suite's A0 fit split. Label-free steps use the accelerated fit-split episodes;
+  every reported number is on the eval split (200).
+- Same criteria for version 1 and version 2:
+  S1 mean over the four settings of AUROC(monitor) - AUROC(M-V2) positive, 95% paired interval excluding 0;
+  S2 coverage difference to A0 has a 95% interval inside [-0.10, +0.10] in 128 px, 1 step and 48 px;
+  S3 in all three accelerated settings detection >= that of M-V2 and coverage at most 0.05 lower.
+  Support for version 2 = S1 and S2. Version 1 is reported next to it whatever the outcome.
+- Success on this suite is descriptive. H1, H2, H4 as registered on 12/21.

@@ -384,3 +384,16 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   (two-sided sign test 0.043). Exploration: -4.0, 28 / 16 (0.096). Same direction in both independent sets, so the
   12/20 statement 'not distinguishable from noise' should be read as 'not shown by that set alone'.
 - 48 px interim at 55 episodes: 0.527 against 0.582, 8 lost / 5 gained.
+
+## 2026-12-22 11:00 — version 2 draft and second-suite analysis written; two weaknesses found while writing
+
+- wamaudit/combine.py (one implementation of v1 and v2), scripts/design_monitor_v2.py (draft: drop the probe when the check
+  flags it; exploration runs only; --freeze needs the written diagnosis of v1), scripts/suite2_analysis.py. Run on
+  synthetic stand-ins only.
+- HM2 as registered has little power. Interval half-widths seen in the interim look imply that, with 100 evaluation
+  episodes, even a monitor with no true shift would pass one setting only about 20-50% of the time and all three
+  about 1-12% (normal approximation). HM2 failing is therefore weak evidence by itself; the 128 px result is not a power problem (its interval
+  excludes 0). The rule is not changed. On the second suite (200 evaluation episodes) the same estimate for S2 is 63-92% per setting and 25-78% for all three.
+- The probe's threshold is calibrated on the same A0 fit episodes the probe is trained on, so its scores there are
+  optimistic. Likely reason why its A0 coverage is about 0.85 and not 0.90 in both sets (0.846 exploration, 0.861
+  confirmation). Affects the base level for every setting, not the comparison between settings. Not changed.
