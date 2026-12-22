@@ -155,3 +155,7 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
 - `--set conf` (evaluation half) stays the main result. `--set conf --all200` evaluates the same rules on all 200 episodes.
   Nothing is fitted on them; the label-free check and realignment use the first 10 episodes per task, never their outcomes,
   but those episodes are then also evaluated. Both results are reported, whichever way they come out.
+
+## Early look at the label-free half (2026-12-22 20:00)
+- `--set conf --peek`: 100 label-free episodes, five finished settings. Not a test. Reason and consequences: logs/deviations.md.
+  The rules above and the main analysis on the evaluation half are unchanged.

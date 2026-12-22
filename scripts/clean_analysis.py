@@ -23,6 +23,7 @@ Added 2026-12-22 17:21, after the exploration output of this script and before -
     python scripts/clean_analysis.py --set explore    # exploration runs (tag cam)
     python scripts/clean_analysis.py --set conf       # after scripts/confirm_analysis.py; refuses while runs are incomplete
     python scripts/clean_analysis.py --set conf --all200    # secondary, added 2026-12-22 17:42, before any clean number of this set
+    python scripts/clean_analysis.py --set conf --peek      # early look, added 2026-12-22 20:00: label-free half only
     python scripts/clean_analysis.py --set goal       # after scripts/suite2_analysis.py; also needs the committed version 2
 """
 import argparse
@@ -40,6 +41,7 @@ ap.add_argument("--set", choices=("explore", "conf", "goal"), required=True)
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--all200", action="store_true", help="--set conf only: evaluate on all 200 episodes")
+ap.add_argument("--peek", action="store_true", help="--set conf only: early look at the label-free half and at finished settings only; never touches the evaluation half")
 A = ap.parse_args()
 sys.argv = [sys.argv[0]] + (["--fake"] if A.fake else [])
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -104,12 +106,20 @@ if A.set == "conf":
         (U if seen[m["task_id"]] <= half else E).append(m["rollout_id"])
     if A.all200:
         E = U + E
+    if A.peek:
+        E = list(U)
 else:
     U, E = ([m["rollout_id"] for m in man if m["split"] == s] for s in ("fit", "eval"))
 raw = {n: load(tag, n) for n in SETS}
 if A.fake:  # rehearse with whatever synthetic runs exist
     SETS = [n for n in SETS if len(raw[n][1]) >= len(man)]
-if any(len(raw[n][1]) < len(man) for n in SETS):
+if A.peek:
+    if A.set != "conf" or A.all200:
+        sys.exit("--peek is only for --set conf, without --all200")
+    keep = {m["rollout_id"] for m in man} & set(E)
+    SETS = [n for n in SETS if len(raw[n][1]) >= len(man)]
+    raw = {n: (raw[n][0], [r for r in raw[n][1] if r["rollout_id"] in keep]) for n in SETS}  # the evaluation half is not even loaded
+if not A.peek and any(len(raw[n][1]) < len(man) for n in SETS):
     sys.exit("incomplete: " + ", ".join(f"{LABEL[n]} {len(raw[n][1])}/{len(man)}" for n in SETS))
 if A.set == "goal" and not A.fake:
     g = lambda *a: subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
@@ -131,6 +141,8 @@ E = np.array(E)
 print({"explore": "EXPLORATION RUNS: the signals were chosen here, so these numbers are optimistic.",
        "conf": "CONFIRMATION RUNS, clean comparison (added 12/22, not part of the 12/21 registration).",
        "goal": "SECOND SUITE, clean comparison (rules fixed 12/22, before any episode of it)."}[A.set])
+if A.peek:
+    print("EARLY LOOK on the 100 label-free episodes, finished settings only. The 100 evaluation episodes were not loaded. NOT a test.")
 if A.all200:
     print("SECONDARY: evaluated on all 200 episodes; the label-free steps still use only the first 10 per task, without outcomes.")
 print(f"T = {T}; fit episodes {len(FIT)}, label-free episodes {len(U)}, evaluation episodes {len(E)}")
@@ -279,7 +291,7 @@ for g, names in G.items():
     for k in sorted({q for q in kind if q}, key=lambda q: -np.sum(kind == q)):
         hit = kind == k
         print(f"      {k:<15}{hit.sum():>5}" + "".join(f"{al[m][hit].mean():>6.0%}" for m in ("M-V2", "M-I", "M-P", "v1", "v2")) + ("   (few)" if hit.sum() < 10 else ""))
-print("\n4. Rules C1, C2 and C3 at H = T" + (" (exploration: not a test)" if A.set == "explore" else ""))
+print("\n4. Rules C1, C2 and C3 at H = T" + (" (exploration: not a test)" if A.set == "explore" else " (early look: not a test)" if A.peek else ""))
 for k, v in verdict.items():
     print(f"   {'HOLDS' if v else 'fails':<6} {k}")
 

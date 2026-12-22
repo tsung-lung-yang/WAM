@@ -476,3 +476,14 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   give the noise comparison next to the cost of 1 step. 128 px (17.0%) and 48 px (25.5%) are clearly above it.
 - H3 for 1 step sits on the edge of its rule (limit = twice the noise gap, 6.2 at this point) and can go either way with
   the last 6 episodes. It is not strong evidence in either direction.
+
+## 2026-12-22 20:00 — A0n finished; an early look at the confirmation set is about to be taken (user decision)
+
+- A0n, 200 episodes: 0.580 against 0.610, -3.0 [-8.0, +2.0], 16 lost / 10 gained, 13.0% of episodes change outcome. H3: the
+  limit is 6.0 points, so 1 step (-5.5) holds narrowly, 128 px (-11.0) fails, 48 px (-11.5) holds; H3 as a whole fails.
+- The user decided to look at clean monitor numbers tonight instead of waiting for all seven settings. Recommended against.
+  To keep the main analysis untouched the look uses only the 100 label-free episodes and only finished settings (A0, A0n,
+  1 step, 128 px, 48 px); the 100 evaluation episodes are not loaded (scripts/clean_analysis.py --set conf --peek).
+- Consequences, written before the output is seen: (1) the main analysis (`--set conf`) keeps its status, no outcome of its
+  episodes has been read in this form; (2) the secondary analysis on all 200 episodes contains the 100 seen here and is
+  therefore no longer blind; the paper says so; (3) no rule, signal, threshold or monitor is changed because of it.
