@@ -2,6 +2,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,graphicx,booktabs,multirow,xcolor,microtype,tikz,enumitem,cite}
+\usepackage{etoolbox}
 \usepackage[most]{tcolorbox}
 \usepackage[font=footnotesize]{caption}
 \usepackage[hidelinks]{hyperref}
@@ -17,18 +18,11 @@
 \title{\method{}: Three Weak Signals Make a Stronger\\ Failure Monitor for World Action Models}
 \author{\IEEEauthorblockN{Tsung-Lung Yang}\IEEEauthorblockA{\textcolor{red}{[affiliation]}\\ \textcolor{red}{[e-mail]}}}
 
+\newsavebox{\overviewbox}
+\makeatletter\apptocmd{\@maketitle}{\begin{center}\usebox{\overviewbox}\end{center}\vspace{-1mm}\noindent\begin{minipage}{\textwidth}\setcounter{figure}{0}\captionof{figure}{\overviewcaption}\end{minipage}\vspace{4mm}\par}{}{\errmessage{title patch failed}}\makeatother
+\newcommand{\overviewcaption}{\textbf{\method{} in one picture.} While a world action model controls the robot, it also produces a value (how well the task is going), an imagined next view, and internal features. \method{} turns them into three warning signs, averages them, and raises an alarm when the average is high. No extra pass through the model is needed.}
 \begin{document}
-\maketitle
-\ifdraftnumbers\begin{center}\color{red}\footnotesize DRAFT. All monitor numbers and figures currently come from the exploration runs.\\ They are replaced by the confirmation runs before submission.\end{center}\fi
-
-\begin{abstract}
-A robot that acts on its own should notice when it is about to fail. World action models are a new kind of robot policy that, along with each action, also imagines what the robot will see next and estimates how well the task is going. We ask whether these by-products can warn us of failure. Each one alone is a weak warning sign. \method{} reads three of them (how much the estimated progress rises, how much change the model imagines, and what its internal features look like), puts them on one scale, and averages them. In closed-loop tests with Cosmos Policy on ten long manipulation tasks, \method{} catches \nMatGuard{} of failures when 10\% of successful episodes raise a false alarm; the best single signal catches \nBestSingle{}. The advantage remains when the policy is made cheaper to run with fewer denoising steps, caching, or low-precision weights. The reason is simple: the three signals make nearly unrelated mistakes and notice different kinds of failure. We also report practical lessons on testing failure monitors, among them that counting episodes that have already finished makes a monitor look better than it is.
-\end{abstract}
-
-\section{Introduction}
-
-\begin{figure*}[t]
-\centering
+\begin{lrbox}{\overviewbox}\footnotesize
 \begin{tikzpicture}[font=\footnotesize,>={Stealth[length=5pt]},
  box/.style={draw=black!45,rounded corners=2pt,align=center,inner sep=4pt,fill=white},
  sig/.style={box,minimum width=39mm,minimum height=9.5mm},
@@ -51,9 +45,18 @@ A robot that acts on its own should notice when it is about to fail. World actio
 \node[hd] at (avg|-{$(v.north)+(0,4.2mm)$}) {2. Combine};
 \node[hd] at (ok|-{$(v.north)+(0,4.2mm)$}) {3. Decide};
 \end{tikzpicture}
-\caption{\textbf{\method{} in one picture.} While a world action model controls the robot, it also produces a value (how well the task is going), an imagined next view, and internal features. \method{} turns them into three warning signs, averages them, and raises an alarm when the average is high. No extra pass through the model is needed.}
-\label{fig:overview}
-\end{figure*}
+\end{lrbox}
+\maketitle\setcounter{figure}{1}
+\makeatletter\def\@currentlabel{1}\label{fig:overview}\makeatother
+\ifdraftnumbers\begin{center}\color{red}\footnotesize DRAFT. All monitor numbers and figures currently come from the exploration runs.\\ They are replaced by the confirmation runs before submission.\end{center}\fi
+
+\begin{abstract}
+A robot that acts on its own should notice when it is about to fail. World action models are a new kind of robot policy that, along with each action, also imagines what the robot will see next and estimates how well the task is going. We ask whether these by-products can warn us of failure. Each one alone is a weak warning sign. \method{} reads three of them (how much the estimated progress rises, how much change the model imagines, and what its internal features look like), puts them on one scale, and averages them. In closed-loop tests with Cosmos Policy on ten long manipulation tasks, \method{} catches \nMatGuard{} of failures when 10\% of successful episodes raise a false alarm; the best single signal catches \nBestSingle{}. The advantage remains when the policy is made cheaper to run with fewer denoising steps, caching, or low-precision weights. The reason is simple: the three signals make nearly unrelated mistakes and notice different kinds of failure. We also report practical lessons on testing failure monitors, among them that counting episodes that have already finished makes a monitor look better than it is.
+\end{abstract}
+
+\section{Introduction}
+
+
 
 Robots fail: they miss a grasp, drop an object, or stall. A \emph{failure monitor} watches the robot while it works and raises an alarm early enough for a person or a backup controller to step in. A useful monitor has to do two things at once: catch many failures and rarely interrupt a robot that is doing fine.
 
@@ -82,7 +85,27 @@ Robots fail: they miss a grasp, drop an object, or stall. A \emph{failure monito
 \item \textbf{Practical lessons} for anyone who tests robot policies or monitors (Sec.~\ref{sec:lessons}).
 \end{enumerate}
 
-\section{What a World Action Model Can Tell Us}
+\begin{table*}[t]
+\centering\small
+\caption{\textbf{Results at a glance.} The first three rows are about \method{}; the others are useful for anyone who tests or speeds up robot policies.}
+\label{tab:glance}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}r@{\hspace{10pt}}p{.42\textwidth}p{.33\textwidth}@{}}
+\toprule
+\multicolumn{1}{c}{Number} & What it says & Why it matters\\
+\midrule
+{\large\textbf{\textcolor{wgblue}{\nMatGuard{} vs.\ \nBestSingle{}}}} & Failures caught by \method{} and by the best single signal, both at 10\% false alarms (Fig.~\ref{fig:main}) & A better monitor without a new model\\
+{\large\textbf{\textcolor{wgblue}{\nFAGuard{} vs.\ \nFAProbe{}}}} & False alarms of \method{} and of a standard probe that catches about as many failures (Fig.~\ref{fig:operating}) & Far fewer needless stops\\
+{\large\textbf{\textcolor{wgblue}{\nMatEffGuard{} vs.\ \nBestSingleEff{}}}} & The first comparison again, with cheaper inference switched on & The monitor survives a faster policy\\
+\midrule
+{\large\textbf{$-$36\%}} & Time per query with one denoising step instead of five, for 4 to 5.5 points of success (Fig.~\ref{fig:lessons}d) & A simple speed-up and its real price\\
+{\large\textbf{\nOverMin{}--\nOverMax{}}} & Successful episodes that were already over when the monitor was read (Fig.~\ref{fig:lessons}a) & Many monitor scores may be too good\\
+{\large\textbf{11 of 29}} & First images that changed because the simulator had been used before (Fig.~\ref{fig:lessons}b) & ``Same start'' comparisons may not be the same\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{A World Action Model Already Gives Warning Signs}
 \label{sec:signals}
 
 \textbf{The policy.} We use the public Cosmos Policy checkpoint for the LIBERO benchmark, a video model with two billion parameters that was fine-tuned for robot control~\cite{cosmospolicy}. At each \emph{query} it receives the current camera images and the instruction. Starting from noise, it produces 16 actions, the next view, and a value together in five \emph{denoising steps}. The robot executes all 16 actions and then asks again.
@@ -95,7 +118,7 @@ Robots fail: they miss a grasp, drop an object, or stall. A \emph{failure monito
 \end{itemize}
 The first two are outputs of the model itself. The third needs labeled examples. We also report the raw \emph{value} as a fourth single signal.
 
-\section{\method{}: Read, Combine, Check}
+\section{\method{}: Put Three Signals on One Scale and Average Them}
 \label{sec:method}
 
 \subsection{Combine: one scale, then a plain average}
@@ -113,7 +136,7 @@ When the policy is changed, for example to make it faster, a signal can drift, a
 
 \takeaway{\method{} is an average of three standardized numbers, one alarm level, and one drift check.}
 
-\section{How We Tested It}
+\section{How We Tested It: Closed-Loop Runs, a Frozen Method, New Starting States}
 \label{sec:setup}
 
 \begin{table*}[t]
@@ -133,7 +156,7 @@ When the policy is changed, for example to make it faster, a signal can drift, a
 
 \textbf{Explore first, then confirm.} We chose the signals, the average, and all thresholds on an \emph{exploration} set. We then froze them and ran a \emph{confirmation} set with 200 starting states per setting that had not been used before. The main text reports the confirmation set; Appendix~\ref{app:explore} reports the exploration set. Appendix~\ref{app:timeline} states exactly what was fixed when, including the parts we added later. Intervals are 95\% bootstrap intervals that resample whole episodes.
 
-\section{Results}
+\section{Results: More Failures Caught at the Same False Alarms}
 \label{sec:results}
 
 \begin{figure*}[t]
@@ -142,7 +165,7 @@ When the policy is changed, for example to make it faster, a signal can drift, a
 \label{fig:main}
 \end{figure*}
 
-\subsection{\method{} catches more failures at the same false alarms}
+\subsection{\method{} beats every single signal}
 Fig.~\ref{fig:main} shows the main result. At 10\% false alarms, \method{} catches \nMatGuard{} of failures on average. The best single signal, \nBestSingleName{}, catches \nBestSingle{}, so \method{} catches \nMoreFailures{} more failures. The value, the signal one might reach for first, catches \nMatValue{}. Average AUROC is \nAurocGuard{} for \method{}, against \nAurocProbe{} for the probe, \nAurocImag{} for imagined change, and \nAurocRise{} for value rise (Table~\ref{tab:main}).
 
 We did not pick one convenient opponent. \method{} is compared with \emph{every} single signal, and we call it better only if the 95\% interval of the difference is above zero for all of them (Table~\ref{tab:diff}). The AUROC gains range from \nGainMin{} to \nGainMax{}.
@@ -185,9 +208,9 @@ In practice the alarm level is set once and then kept. Fig.~\ref{fig:operating} 
 Early in an episode there is little to see. At query \nEarlyQ{}, \method{} (\nEarlyGuard{}) is not reliably better than imagined change alone (\nEarlyImag{}; difference \nEarlyVsImag{}). The gap opens as evidence builds up (Fig.~\ref{fig:time}). \method{} should not be sold as an \emph{earlier} warning. It is a more reliable one.
 
 \subsection{What cheaper inference costs}
-One denoising step instead of five cuts the time per query from 1.91 to 1.23 seconds ($-36\%$) and costs 5.5 points of success on the confirmation set and 4.0 on the exploration set (Table~\ref{tab:settings}). One step is already the minimum. A straight line through the two timings suggests that about 1.06 of the remaining 1.23 seconds do not depend on the number of steps, so going further on this hardware means speeding up everything \emph{around} the denoising.
+One denoising step instead of five cuts the time per query from 1.91 to 1.23 seconds ($-36\%$) and costs 5.5 points of success on the confirmation set and 4.0 on the exploration set (Table~\ref{tab:settings}, Fig.~\ref{fig:lessons}d). One step is already the minimum. A straight line through the two timings suggests that about 1.06 of the remaining 1.23 seconds do not depend on the number of steps, so going further on this hardware means speeding up everything \emph{around} the denoising.
 
-\section{Why Combining Works}
+\section{Why It Works: Unrelated Mistakes, Different Specialties}
 \label{sec:why}
 
 \begin{figure*}[t]
@@ -205,41 +228,37 @@ Fig.~\ref{fig:why}a makes this concrete. At least two signals agree on \nTwoPlus
 \subsection{Each signal has its own specialty}
 Imagined change is best when something goes visibly wrong with an object: it catches \nImagDrop{} of drops and \nImagCollision{} of collisions. The probe is better when nothing much happens: failed grasps (\nProbeGraspfail{}), stalls (\nProbeTimeoutstall{}), and bad placements (\nProbePlacement{}). Failure types are assigned automatically from the simulator state, so they are approximate.
 
-\subsection{Which signals matter most?}
+\subsection{Imagined change and the probe matter most}
 Imagined change and the probe do most of the work. On the original policy, AUROC falls from \nAblAll{} to \nAblNoImag{} without imagined change and to \nAblNoProbe{} without the probe, but only to \nAblNoRise{} without value rise. Over the efficient methods, leaving out value rise changes almost nothing (\nAblAllEff{} with, \nAblNoRiseEff{} without). We kept it because the design was frozen before the confirmation runs. A two-signal version is a natural simplification to test next.
 
 \takeaway{The gain comes from two signals that watch for different things: what the model imagines, and what its features look like.}
 
-\section{Practical Lessons}
+\section{Four Lessons for Anyone Testing Robot Policies}
 \label{sec:lessons}
 
-These findings came up along the way. They apply to other robot policies and monitors too.
+These findings came up along the way. They apply to other robot policies and monitors too (Fig.~\ref{fig:lessons}).
 
-\begin{table*}[t]
-\centering\small
-\caption{\textbf{Practical lessons}, useful beyond \method{}.}
-\label{tab:lessons}
-\begin{tabular}{@{}p{.235\textwidth}p{.41\textwidth}p{.30\textwidth}@{}}
-\toprule
-Lesson & What we saw & What to do\\
-\midrule
-\textbf{Finished episodes inflate monitor scores} & At the time of the check, \nOverMin{}--\nOverMax{} of successful episodes were already over. Including them raised the AUROC of the value from 0.76 to 0.84. & Score only episodes that are still running.\\[2pt]
-\textbf{Reusing a simulator changes the test} & Running other episodes first changed the first camera image in 11 of 29 checks, in 5 of 10 tasks. Setting the random seed again did not fully fix it (9 of 29). & Create a new environment for every episode (0 of 29 changed; about 2\,s each).\\[2pt]
-\textbf{Image resolution matters more than it seems} & Shrinking images to 128 px and scaling them back cost 11 points of success on the confirmation set, but only 1.3 on the exploration set. The probe's false alarms went from \nProbeFAOrig{} to \nProbeFAMid{}. & Treat a camera or resolution change as a new policy: re-test success \emph{and} monitor.\\[2pt]
-\textbf{A trained probe drifts most when the input changes} & With 48 px images the probe's false alarms went from \nProbeFAOrig{} to \nProbeFALow{}. Imagined change went from \nImagFAOrig{} to \nImagFALow{}, value rise from \nRiseFAOrig{} to \nRiseFALow{}. & After any change, re-check trained probes first.\\
-\bottomrule
-\end{tabular}
-\end{table*}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig/lessons.pdf}
+\caption{\textbf{Four practical lessons.} (a) AUROC on the original policy, with and without finished episodes (exploration runs). (b) How often the first camera image differed when other episodes had run before. (c) False alarms at the inherited alarm level when images are shrunk and scaled back. (d) Time per query, split into denoising and everything else (estimated from two timings).}
+\label{fig:lessons}
+\end{figure*}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig/length.pdf}
-\caption{\textbf{Counting finished episodes flatters a monitor}, above all the value, which is high once a task is done. Exploration runs, original policy.}
-\label{fig:length}
-\end{figure}
 
-Table~\ref{tab:lessons} collects them. The first one matters most for reading the literature. Failing episodes run until the time limit, while successful ones stop early. A monitor that is read at a fixed time therefore sees many successes at the moment of completion, where success is obvious (Fig.~\ref{fig:length}). Two recent studies describe the same trap for other policies~\cite{egooddball,bysani}. It affected our own first analysis, and we changed the evaluation because of it.
 
-\section{Related Work}
+\subsection{Score only episodes that are still running}
+Failing episodes run until the time limit, while successful ones stop early. A monitor read at a fixed time therefore sees many successes at the moment of completion, where success is obvious. In our runs, \nOverMin{}--\nOverMax{} of successful episodes were already over at the time of the check. Counting them raised the AUROC of the value from 0.76 to 0.84 (Fig.~\ref{fig:lessons}a). Two recent studies describe the same trap for other policies~\cite{egooddball,bysani}. It affected our own first analysis, and we changed the evaluation because of it.
+
+\subsection{Create a new simulator for every episode}
+Paired comparisons assume that both policies start from the same scene. In our tests, running other episodes first changed the first camera image in 11 of 29 checks, in 5 of 10 tasks. Setting the random seed again did not fully fix it (9 of 29). Creating a new simulator did (0 of 29), for about 2 seconds per episode (Fig.~\ref{fig:lessons}b).
+
+\subsection{Treat a new camera resolution as a new policy}
+Shrinking images to 128 pixels and scaling them back cost 11 points of success on the confirmation set, but only 1.3 on the exploration set, so one test set would have been misleading. The trained probe reacted most: its false alarms went from \nProbeFAOrig{} to \nProbeFAMid{} at 128 pixels and \nProbeFALow{} at 48. Value rise went from \nRiseFAOrig{} to \nRiseFALow{} (Fig.~\ref{fig:lessons}c). After any change, re-check trained probes first.
+
+\subsection{Fewer steps help, until everything else dominates}
+With one step, about 1.06 of 1.23 seconds per query are spent outside denoising (Fig.~\ref{fig:lessons}d). From there on, better samplers bring little on this hardware: everything outside the denoising has become the bottleneck.
+
+\section{Related Work: What Is New Here}
 \label{sec:related}
 
 \begin{table}[t]
@@ -265,13 +284,13 @@ Bysani~\cite{bysani} & VLA & internal features & low precision (replayed)\\
 
 \textbf{Self-assessment in world models.} FARM and Foresight train failure detectors on world-model features~\cite{farm,foresight}. WAtcher checks each candidate action by imagining its outcome and scoring it with a trained safety head~\cite{watcher}. Li et al.\ train a token that predicts success from a WAM's features~\cite{jil}. Ruan et al.\ show that agreement between imagined and real observations separates success from failure in Cosmos Policy, and that imagined scenes with little motion can look deceptively consistent~\cite{compatible}. This fits our finding that \emph{little imagined change} is itself a warning.
 
-\textbf{Monitors after a policy is changed.} Yeung shows that using fewer steps can switch off an action-consistency monitor completely~\cite{yeung}. Bysani shows that simulated 4-bit weights shift a probe's scores past its threshold and repairs this without labels~\cite{bysani}, following work on language models~\cite{duan}. CARE certifies whether a faster policy still succeeds~\cite{care}. We build on these warnings and ask the next question: which monitor still works?
+\textbf{Monitors after a policy is changed.} Yeung shows that using fewer steps can switch off an action-consistency monitor completely~\cite{yeung}. Bysani shows that simulated 4-bit weights shift a probe's scores past its threshold and repairs this without labels~\cite{bysani}, following work on language models~\cite{duan}. CARE certifies whether a faster policy still succeeds~\cite{care}. That monitors drift is therefore known, and we do not claim it as our finding. We start from it and ask the next question: \emph{how can a monitor stay useful anyway?} Our answer is to combine signals that do not fail together. We also test it in closed loop on a world action model, with caching, which these studies did not cover.
 
 \textbf{Efficient inference.} Fewer steps~\cite{diagnose} and caching~\cite{bac,c3ache} are common ways to speed up such policies. We use simple versions of them as test conditions and do not claim a new speed-up.
 
 To our knowledge, no earlier work combines a world action model's value, imagination, and features into one failure monitor, or tests such a monitor under cheaper inference.
 
-\section{Limitations}
+\section{Limitations: One Policy, One Task Suite, Simulation}
 \label{sec:limits}
 \begin{itemize}
 \item \textbf{One policy, one task suite, simulation only.} A second suite is running at the time of writing. We have no real-robot results.

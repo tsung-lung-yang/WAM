@@ -131,7 +131,7 @@ DRAFT = A.main == "explore"
 
 def save(fig, n):
     if DRAFT:
-        fig.text(.01, 1.0, L("draft: exploration runs"), ha="left", va="bottom", fontsize=5.5, color="#c33")
+        fig.text(.01, 1.06, L("draft: exploration runs"), ha="left", va="bottom", fontsize=5.5, color="#c33")
     fig.savefig(FIG / f"{n}.pdf")
     fig.savefig(FIG / f"{n}.png", dpi=170)
     plt.close(fig)
@@ -245,25 +245,62 @@ b.legend(handles=[Line2D([], [], marker=MARK[m], color="none", mfc=COL[m], mec="
          bbox_to_anchor=(.4, -.3), ncol=2, frameon=False, fontsize=6.8, handletextpad=.1)
 save(fig, "why")
 
-# 5. finished episodes inflate scores (exploration A0; both columns use the same runs)
-fig, a = plt.subplots(figsize=(3.4, 1.6))
+# 5. practical lessons, one panel each
+fig, ax = plt.subplots(1, 4, figsize=(7.1, 1.95), gridspec_kw=dict(wspace=.38, width_ratios=(1.25, 1, 1.45, .85)))
 r0 = D["explore"]["H"][D["explore"]["T"]]["row"]["A0"]
+a = ax[0]
 for i, m in enumerate(("WG1", "V2", "V")):
     old, new = FACTS["finished_auroc_explore"][m], r0[m][0]
     a.plot([new, old], [-i, -i], color=GRID, lw=2.4, zorder=1)
-    a.plot(old, -i, "o", color="white", mec=INK, mew=1.1, ms=6.5)
-    a.plot(new, -i, "o", color=INK, ms=6.5)
-    a.text(new - .006, -i, f"{new:.2f}", ha="right", va="center", fontsize=7.2)
-    a.text(old + .006, -i, f"{old:.2f}", ha="left", va="center", fontsize=7.2)
-a.set_yticks([0, -1, -2], [NAME[m] for m in ("WG1", "V2", "V")])
-a.set_xlim(.70, .98), a.set_ylim(-2.5, .5)
-a.set_xlabel(L("AUROC, original policy"))
-a.legend(handles=[Line2D([], [], marker="o", color="none", mfc=INK, mec=INK, ms=5.5, label=L("only running episodes")),
-                  Line2D([], [], marker="o", color="none", mfc="white", mec=INK, ms=5.5, label=L("finished ones included"))],
-         loc="upper center", bbox_to_anchor=(.4, -.34), ncol=2, frameon=False, fontsize=6.8, handletextpad=.1)
-a.grid(axis="x", color=GRID, lw=.6), a.set_axisbelow(True), a.spines["left"].set_visible(False)
-fig.savefig(FIG / "length.pdf"), fig.savefig(FIG / "length.png", dpi=170)
-plt.close(fig)
+    a.plot(old, -i, "o", color="white", mec=INK, mew=1.1, ms=5.5)
+    a.plot(new, -i, "o", color=INK, ms=5.5)
+    a.text(new - .028, -i, f"{new:.2f}", ha="right", va="center", fontsize=6.6)
+    a.text(old + .028, -i, f"{old:.2f}", ha="left", va="center", fontsize=6.6)
+a.set_yticks([0, -1, -2], [NAME[m] for m in ("WG1", "V2", "V")], fontsize=6.6)
+a.set_xlim(.62, 1.08), a.set_ylim(-2.5, .5), a.set_xticks([.7, .8, .9, 1.0])
+a.set_xlabel("AUROC")
+a.legend(handles=[Line2D([], [], marker="o", color="none", mfc=INK, mec=INK, ms=4.5, label=L("only running episodes")),
+                  Line2D([], [], marker="o", color="none", mfc="white", mec=INK, ms=4.5, label=L("finished ones included"))],
+         loc="upper center", bbox_to_anchor=(.3, -.34), ncol=1, frameon=False, fontsize=6.4, handletextpad=.1, labelspacing=.2)
+a.grid(axis="x", color=GRID, lw=.6), a.spines["left"].set_visible(False)
+a = ax[1]
+q = FACTS["first_image_changed_of_29"]
+for i, (k, t) in enumerate((("reused", "simulator reused"), ("reseeded", "random seed reset"), ("new", "new simulator"))):
+    a.barh(-i - .14, q[k], height=.36, color="#8a8a8a")
+    a.text(0, -i + .1, L(t), va="bottom", fontsize=6.8)
+    a.text(q[k] + .4, -i - .14, str(q[k]), va="center", fontsize=7.2, fontweight="bold")
+a.set_yticks([])
+a.set_xlim(0, 15), a.set_ylim(-2.45, .55), a.set_xticks([0, 5, 10, 15])
+a.set_xlabel(L("first images changed|(out of 29)".replace("|", "\n")))
+a.spines["left"].set_visible(False)
+a = ax[2]
+xs = [0, 1, 2]
+for m in ("P", "I", "V2"):
+    v = [100 * (1 - R["row"][k][m][1]) for k in ("A0", "128 px", "48 px")]
+    a.plot(xs, v, "-", marker=MARK[m], color=COL[m], lw=1.8, ms=5.5, mec="white", mew=.6)
+    a.annotate(NAME[m], (2, v[-1]), xytext=(5, 0), textcoords="offset points", fontsize=6.6, va="center")
+a.set_xticks(xs, [L("full"), "128", "48"], fontsize=6.6)
+a.set_xlim(-.2, 3.9), a.set_ylim(0, None)
+a.set_ylabel(L("false alarms (%)"), labelpad=1)
+a.set_xlabel(L("image size (pixels)"))
+a.xaxis.set_label_coords(.28, -.15)
+a.grid(axis="y", color=GRID, lw=.6)
+a = ax[3]
+fx = FACTS["latency_fixed"]
+for i, k in enumerate(("A0", "1 step")):
+    t = FACTS["latency"][k]
+    a.bar(i, fx, width=.74, color="#c9c9c9")
+    a.bar(i, t - fx, bottom=fx, width=.74, color=COL["WG1"], edgecolor="white", lw=1)
+    a.text(i, t + .05, f"{t:.2f} s", ha="center", fontsize=7.2, fontweight="bold")
+a.text(0, fx / 2, L("rest"), ha="center", va="center", fontsize=6.6)
+a.text(0, (FACTS["latency"]["A0"] + fx) / 2, L("denoise"), ha="center", va="center", fontsize=6, color="white")
+a.set_xticks([0, 1], [L("5 steps"), L("1 step")], fontsize=6.6)
+a.set_ylim(0, 2.3), a.set_yticks([0, 1, 2]), a.set_xlim(-.45, 1.45)
+a.set_xlabel(L("seconds per query"))
+for x, t in zip(ax, ("(a) Finished episodes|inflate scores", "(b) A reused simulator|changes the test", "(c) The probe drifts|with resolution", "(d) Fewer steps|save 36%")):
+    x.set_title(L(t.replace("|", "\n")), loc="left", fontsize=7.2, fontweight="bold")
+    x.set_axisbelow(True)
+save(fig, "lessons")
 
 # -------------------------------------------------------------------------------------------------------------- macros
 N = {}
