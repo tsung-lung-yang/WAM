@@ -18,7 +18,24 @@ from matplotlib.patches import Patch
 P = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument("--main", choices=("explore", "conf"), default="explore")
+ap.add_argument("--lang", choices=("en", "zh"), default="en", help="zh: figures and tables of main_zh.tex; needs --font-dir")
+ap.add_argument("--font-dir", default="/tmp/cjk", help="folder with NotoSansTC-Regular.otf and NotoSansTC-Bold.otf")
 A = ap.parse_args()
+ZH = {l.split("\t")[0]: l.split("\t")[1] for l in (P / "zh" / "zh.tsv").read_text(encoding="utf-8").splitlines() if "\t" in l} if A.lang == "zh" else {}
+SFX = "_zh" if A.lang == "zh" else ""
+FIG = P / ("fig" + SFX)
+FIG.mkdir(exist_ok=True)
+
+
+def L(s):
+    """Label in the language of this build. Missing translations stop the build."""
+    if A.lang == "en":
+        return s
+    if s.replace("\n", "|") not in ZH:
+        raise SystemExit(f"zh/zh.tsv has no entry for: {s!r}")
+    return ZH[s.replace("\n", "|")].replace("|", "\n")
+
+
 FACTS = json.loads((P / "data" / "facts.json").read_text())
 MON = ["V", "V2", "I", "P", "WG1", "WG2"]
 SINGLE = MON[:4]
@@ -26,6 +43,8 @@ NAME = {"V": "Value", "V2": "Value rise", "I": "Imagined change", "P": "Feature 
 SHOW = {"A0": "Original (5 steps)", "A0 noise 2": "Original, new noise", "1 step": "1 step", "3 steps": "3 steps", "caching": "Caching",
         "5 bit": "5-bit weights", "128 px": "128 px input", "48 px": "48 px input"}
 EFF = ("1 step", "3 steps", "caching", "5 bit")
+NAME_EN = dict(NAME)
+NAME, SHOW = {k: L(v) for k, v in NAME.items()}, {k: L(v) for k, v in SHOW.items()}
 F = r"[-+]?\d+\.\d+"
 
 
@@ -102,14 +121,19 @@ MARK = {"WG1": "o", "I": "s", "P": "D", "V2": "^", "V": "v"}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 7.5, "axes.edgecolor": SUB, "axes.linewidth": .6, "text.color": INK,
                      "axes.labelcolor": INK, "xtick.color": SUB, "ytick.color": INK, "pdf.fonttype": 42, "axes.spines.top": False,
                      "axes.spines.right": False, "xtick.major.width": .6, "ytick.major.width": 0, "savefig.bbox": "tight", "savefig.pad_inches": .02})
+if A.lang == "zh":
+    from matplotlib import font_manager
+    for w in ("Regular", "Bold"):
+        font_manager.fontManager.addfont(f"{A.font_dir}/NotoSansTC-{w}.otf")
+    plt.rcParams.update({"font.family": "Noto Sans CJK TC", "font.size": 8, "axes.unicode_minus": False, "pdf.fonttype": 3})
 DRAFT = A.main == "explore"
 
 
 def save(fig, n):
     if DRAFT:
-        fig.text(.01, 1.0, "draft: exploration runs", ha="left", va="bottom", fontsize=5.5, color="#c33")
-    fig.savefig(P / "fig" / f"{n}.pdf")
-    fig.savefig(P / "fig" / f"{n}.png", dpi=170)
+        fig.text(.01, 1.0, L("draft: exploration runs"), ha="left", va="bottom", fontsize=5.5, color="#c33")
+    fig.savefig(FIG / f"{n}.pdf")
+    fig.savefig(FIG / f"{n}.png", dpi=170)
     plt.close(fig)
 
 
@@ -124,8 +148,8 @@ for i, m in enumerate(o):
 a.set_yticks([-i for i in range(5)], [NAME[m] for m in o])
 a.get_yticklabels()[0].set_fontweight("bold")
 a.set_xlim(0, 100)
-a.set_xlabel("failures caught at 10% false alarms (%)")
-a.set_title("(a) Average over all settings", loc="left", fontsize=8, fontweight="bold")
+a.set_xlabel(L("failures caught at 10% false alarms (%)"))
+a.set_title(L("(a) Average over all settings"), loc="left", fontsize=8, fontweight="bold")
 for i, s in enumerate(SETS):
     v = R["matched"][s]
     b.plot([100 * min(v[m] for m in SINGLE), 100 * v["WG1"]], [-i, -i], color=GRID, lw=1.4, zorder=1)
@@ -134,8 +158,8 @@ for i, s in enumerate(SETS):
 b.set_yticks([-i for i in range(len(SETS))], [SHOW[s] for s in SETS])
 b.set_xlim(0, 100)
 b.set_ylim(-len(SETS) + .4, .6)
-b.set_xlabel("failures caught at 10% false alarms (%)")
-b.set_title("(b) Every setting", loc="left", fontsize=8, fontweight="bold")
+b.set_xlabel(L("failures caught at 10% false alarms (%)"))
+b.set_title(L("(b) Every setting"), loc="left", fontsize=8, fontweight="bold")
 b.legend(handles=[Line2D([], [], marker=MARK[m], color="none", mfc=COL[m], mec="white", ms=6, label=NAME[m]) for m in ("V", "V2", "I", "P", "WG1")],
          loc="upper center", bbox_to_anchor=(.42, -.27), ncol=5, frameon=False, fontsize=6.8, handletextpad=.1, columnspacing=.9)
 for x in (a, b):
@@ -152,10 +176,10 @@ for m in ("V", "V2", "I", "P", "WG1"):
     a.plot(x, y, MARK[m], color=COL[m], ms=9 if m == "WG1" else 7, mec="white", mew=.8)
     a.annotate(NAME[m], (x, y), xytext=off[m], textcoords="offset points", fontsize=7.5, fontweight="bold" if m == "WG1" else "normal", ha="left" if off[m][0] else "center")
 a.axvline(10, color=SUB, lw=.7, ls=(0, (3, 3)))
-a.text(10.4, 3, "intended\n10%", fontsize=6.5, color=SUB)
+a.text(10.4, 3, L("intended\n10%"), fontsize=6.5, color=SUB)
 a.set_xlim(0, 30), a.set_ylim(0, 80)
-a.set_xlabel("false alarms on successful episodes (%)")
-a.set_ylabel("failures caught (%)")
+a.set_xlabel(L("false alarms on successful episodes (%)"))
+a.set_ylabel(L("failures caught (%)"))
 a.grid(color=GRID, lw=.6), a.set_axisbelow(True)
 save(fig, "operating")
 
@@ -173,7 +197,7 @@ for m in ends:
 a.set_xlim(hs[0] - .4, hs[-1] + 4.6)
 a.set_xticks(hs, [f"{h}" for h in hs])
 a.set_ylim(min(.6, min(min(v) for v in series.values()) - .02), .9)
-a.set_xlabel("policy query at which the alarm is checked")
+a.set_xlabel(L("policy query at which the alarm is checked"))
 a.xaxis.set_label_coords(.36, -.17)
 a.set_ylabel("AUROC")
 a.grid(axis="y", color=GRID, lw=.6), a.set_axisbelow(True)
@@ -193,15 +217,16 @@ for i, (lab, k, w) in enumerate((("Failed episodes", 0, 1), ("Successful episode
         if sh >= 5:
             a.text(left + sh / 2, -i, f"{sh:.0f}%", ha="center", va="center", fontsize=7.5, color="white" if n == 3 else INK)
         left += sh
-a.set_yticks([0, -1], ["Failed\nepisodes", "Successful\nepisodes"])
+a.set_yticks([0, -1], [L("Failed\nepisodes"), L("Successful\nepisodes")])
 a.set_xlim(0, 100), a.set_ylim(-1.45, .45)
 a.set_xticks([])
 for s in ("bottom", "left"):
     a.spines[s].set_visible(False)
-a.legend(handles=[Patch(color=shade[n], label=t) for n, t in enumerate(("no signal", "1 signal", "2 signals", "all 3 signals"))], loc="upper center",
-         bbox_to_anchor=(.45, .02), ncol=4, frameon=False, fontsize=6.8, handlelength=1, columnspacing=1, title="number of single signals that raise an alarm", title_fontsize=6.8)
-a.set_title("(a) Signals agree on failures, rarely on successes", loc="left", fontsize=8, fontweight="bold")
+a.legend(handles=[Patch(color=shade[n], label=L(t)) for n, t in enumerate(("no signal", "1 signal", "2 signals", "all 3 signals"))], loc="upper center",
+         bbox_to_anchor=(.45, .02), ncol=4, frameon=False, fontsize=6.8, handlelength=1, columnspacing=1, title=L("number of single signals that raise an alarm"), title_fontsize=6.8)
+a.set_title(L("(a) Signals agree on failures, rarely on successes"), loc="left", fontsize=8, fontweight="bold")
 KIND = {"drop": "Dropped object", "collision": "Hit another object", "grasp_fail": "Failed grasp", "timeout_stall": "Stalled", "placement": "Bad placement"}
+KIND = {k: L(v) for k, v in KIND.items()}
 ks = [k for k in KIND if k in ge["types"] and ge["types"][k][0] >= 10]
 for i, k in enumerate(ks):
     v = ge["types"][k][1]
@@ -213,9 +238,9 @@ for i, k in enumerate(ks):
 b.set_yticks([-i for i in range(len(ks))], [f"{KIND[k]} ({ge['types'][k][0]})" for k in ks])
 b.set_xlim(-6, 106), b.set_ylim(-len(ks) + .4, .6)
 b.set_xticks([0, 50, 100])
-b.set_xlabel("failures of this type caught (%)")
+b.set_xlabel(L("failures of this type caught (%)"))
 b.grid(axis="x", color=GRID, lw=.6), b.set_axisbelow(True), b.spines["left"].set_visible(False)
-b.set_title("(b) Each signal has its own specialty", loc="left", fontsize=8, fontweight="bold")
+b.set_title(L("(b) Each signal has its own specialty"), loc="left", fontsize=8, fontweight="bold")
 b.legend(handles=[Line2D([], [], marker=MARK[m], color="none", mfc=COL[m], mec="white", ms=6, label=NAME[m]) for m in ("I", "P")], loc="upper center",
          bbox_to_anchor=(.4, -.3), ncol=2, frameon=False, fontsize=6.8, handletextpad=.1)
 save(fig, "why")
@@ -232,12 +257,12 @@ for i, m in enumerate(("WG1", "V2", "V")):
     a.text(old + .006, -i, f"{old:.2f}", ha="left", va="center", fontsize=7.2)
 a.set_yticks([0, -1, -2], [NAME[m] for m in ("WG1", "V2", "V")])
 a.set_xlim(.70, .98), a.set_ylim(-2.5, .5)
-a.set_xlabel("AUROC, original policy")
-a.legend(handles=[Line2D([], [], marker="o", color="none", mfc=INK, mec=INK, ms=5.5, label="only running episodes"),
-                  Line2D([], [], marker="o", color="none", mfc="white", mec=INK, ms=5.5, label="finished ones included")],
+a.set_xlabel(L("AUROC, original policy"))
+a.legend(handles=[Line2D([], [], marker="o", color="none", mfc=INK, mec=INK, ms=5.5, label=L("only running episodes")),
+                  Line2D([], [], marker="o", color="none", mfc="white", mec=INK, ms=5.5, label=L("finished ones included"))],
          loc="upper center", bbox_to_anchor=(.4, -.34), ncol=2, frameon=False, fontsize=6.8, handletextpad=.1)
 a.grid(axis="x", color=GRID, lw=.6), a.set_axisbelow(True), a.spines["left"].set_visible(False)
-fig.savefig(P / "fig" / "length.pdf"), fig.savefig(P / "fig" / "length.png", dpi=170)
+fig.savefig(FIG / "length.pdf"), fig.savefig(FIG / "length.png", dpi=170)
 plt.close(fig)
 
 # -------------------------------------------------------------------------------------------------------------- macros
@@ -250,7 +275,8 @@ for m, q in (("V", "Value"), ("V2", "Rise"), ("I", "Imag"), ("P", "Probe"), ("WG
     N["Auroc" + q], N["Cov" + q], N["Det" + q], N["Mat" + q] = f"{AU[m]:.3f}", pct(COV[m]), pct(DET[m]), pct(MAT[m])
     N["FA" + q], N["MatEff" + q] = pct(1 - COV[m]), pct(MATE[m])
     N["AurocEff" + q] = f"{AUE[m]:.3f}"
-N["BestSingle"], N["BestSingleName"] = pct(MAT[best]), NAME[best].lower()
+N["BestSingle"], N["BestSingleName"] = pct(MAT[best]), NAME_EN[best].lower()
+N["BestSingleNameZh"] = NAME[best]
 N["BestSingleEff"] = pct(MATE[beste])
 N["MoreFailures"] = f"{100 * (MAT['WG1'] / MAT[best] - 1):.0f}%"
 N["MatMin"], N["MatMax"] = pct(min(R["matched"][s]["WG1"] for s in SETS)), pct(max(R["matched"][s]["WG1"] for s in SETS))
@@ -291,7 +317,7 @@ N["OverMin"], N["OverMax"] = f"{min(ov)}%", f"{max(ov)}%"
 N["PredHeld"] = str(sum(p[1] == "HOLDS" for g in X["pred"].values() for p in g))
 N["PredAll"] = str(sum(p[1] in ("HOLDS", "fails") for g in X["pred"].values() for p in g))
 tex = lambda s: s.replace("%", r"\%")
-(P / "numbers.tex").write_text("% written by build.py, do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{tex(v)}}}\n" for k, v in N.items())
+(P / f"numbers{SFX}.tex").write_text("% written by build.py, do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{tex(v)}}}\n" for k, v in N.items())
                                + ("\\newif\\ifdraftnumbers\\draftnumbers" + ("true" if DRAFT else "false") + "\n"))
 
 # -------------------------------------------------------------------------------------------------------------- tables
@@ -299,9 +325,9 @@ def result_table(o, note):
     r = o["H"][o["T"]]
     ss = [s for s in ("A0", "A0 noise 2", "1 step", "3 steps", "caching", "5 bit", "128 px", "48 px") if s in r["row"]]
     out = [r"\begin{tabular}{@{}l@{\hspace{6pt}}r@{\hspace{8pt}}ccccc@{\hspace{10pt}}ccccc@{}}", r"\toprule",
-           r"& & \multicolumn{5}{c}{\textbf{AUROC}} & \multicolumn{5}{c@{}}{\textbf{Failures caught at 10\% false alarms (\%)}}\\",
+           r"& & \multicolumn{5}{c}{\textbf{AUROC}} & \multicolumn{5}{c@{}}{\textbf{" + L(r"Failures caught at 10\% false alarms (\%)") + r"}}\\",
            r"\cmidrule(r{10pt}){3-7}\cmidrule{8-12}",
-           r"Setting & succ./fail. & Value & Rise & Imag. & Probe & \textbf{Guard} & Value & Rise & Imag. & Probe & \textbf{Guard}\\", r"\midrule"]
+           L(r"Setting & succ./fail.") + 2 * L(r" & Value & Rise & Imag. & Probe & \textbf{Guard}") + r"\\", r"\midrule"]
     MS = ("V", "V2", "I", "P", "WG1")
     def cells(v, f):
         k = max(MS, key=lambda m: round(v[m], 4))
@@ -311,39 +337,39 @@ def result_table(o, note):
         out.append(f"{SHOW[s]} & {r['row'][s]['n'][0]}/{r['row'][s]['n'][1]} & " + cells(au, lambda v: f"{v:.3f}") + " & " + cells(r["matched"][s], lambda v: f"{100 * v:.0f}") + r"\\")
     av = {m: float(np.mean([r["row"][s][m][0] for s in ss])) for m in MS}
     am = {m: float(np.mean([r["matched"][s][m] for s in ss])) for m in MS}
-    out += [r"\midrule", r"\textit{Average} & & " + cells(av, lambda v: f"{v:.3f}") + " & " + cells(am, lambda v: f"{100 * v:.0f}") + r"\\", r"\bottomrule", r"\end{tabular}"]
+    out += [r"\midrule", r"\textit{" + L("Average") + "} & & " + cells(av, lambda v: f"{v:.3f}") + " & " + cells(am, lambda v: f"{100 * v:.0f}") + r"\\", r"\bottomrule", r"\end{tabular}"]
     return "\n".join(out)
 
 
-(P / "tab_main.tex").write_text(result_table(X, ""))
-(P / "tab_explore.tex").write_text(result_table(D["explore"], ""))
+(P / f"tab_main{SFX}.tex").write_text(result_table(X, ""))
+(P / f"tab_explore{SFX}.tex").write_text(result_table(D["explore"], ""))
 pend = r"\pending{}"
 fa = FACTS
 rows = [("A0", "Original policy, 5 denoising steps", "--"), ("1 step", "1 denoising step instead of 5", "yes"), ("3 steps", "3 denoising steps instead of 5", "yes"),
         ("caching", "21 of 28 blocks reuse earlier results on 2 of 5 steps", "yes"), ("5 bit", "weights rounded to 5 bits (simulated)", "no"),
         ("128 px", "camera images shrunk to 128 px, scaled back up", "no"), ("48 px", "camera images shrunk to 48 px, scaled back up", "no")]
 t_ = [r"\begin{tabular}{@{}llcccc@{}}", r"\toprule",
-      r"Setting & What we change & \shortstack{less\\compute} & \shortstack{seconds\\per query} & \shortstack{success change,\\exploration} & \shortstack{success change,\\confirmation}\\", r"\midrule"]
+      L(r"Setting & What we change & \shortstack{less\\compute} & \shortstack{seconds\\per query} & \shortstack{success change,\\exploration} & \shortstack{success change,\\confirmation}") + r"\\", r"\midrule"]
 for k, w, c in rows:
     if k == "1 step":
-        t_.append(r"\multicolumn{6}{@{}l}{\textit{Efficient inference methods}}\\")
+        t_.append(r"\multicolumn{6}{@{}l}{\textit{" + L("Efficient inference methods") + r"}}\\")
     if k == "128 px":
-        t_.append(r"\multicolumn{6}{@{}l}{\textit{Degraded input}}\\")
+        t_.append(r"\multicolumn{6}{@{}l}{\textit{" + L("Degraded input") + r"}}\\")
     lat = fa["latency"].get(k)
     sc = fa["success_conf"].get(k)
     a0 = fa["success_conf"]["A0"]
-    n_ = "not run"
+    n_ = L("not run")
     conf_ = n_ if k == "3 steps" else pend if sc is None else f"{100 * sc:.1f}\\%" if k == "A0" else f"${100 * (sc - a0):+.1f}$"
     expl = "64.3\\%" if k == "A0" else f"${fa['gap_explore'][k]:+.1f}$"
-    t_.append(f"{SHOW[k]} & {w} & {c} & " + ("not measured" if k == "3 steps" else pend if lat is None else f"{lat:.2f}") + f" & {expl} & {conf_}" + r"\\")
-(P / "tab_settings.tex").write_text("\n".join(t_ + [r"\bottomrule", r"\end{tabular}"]))
-b_ = [r"\begin{tabular}{@{}lccc@{}}", r"\toprule", r"WAM-Guard minus & AUROC & \shortstack{caught at\\10\% false alarms} & \shortstack{caught at the\\inherited alarm level}\\", r"\midrule"]
+    t_.append(f"{SHOW[k]} & {L(w)} & {c if c == '--' else L(c)} & " + (L("not measured") if k == "3 steps" else pend if lat is None else f"{lat:.2f}") + f" & {expl} & {conf_}" + r"\\")
+(P / f"tab_settings{SFX}.tex").write_text("\n".join(t_ + [r"\bottomrule", r"\end{tabular}"]))
+b_ = [r"\begin{tabular}{@{}lccc@{}}", r"\toprule", L(r"WAM-Guard minus & AUROC & \shortstack{caught at\\10\% false alarms} & \shortstack{caught at the\\inherited alarm level}") + r"\\", r"\midrule"]
 for grp, t in (("all", "All settings"), ("eff", "Efficient methods only")):
-    b_.append(r"\multicolumn{4}{@{}l}{\textit{%s}}\\" % t)
+    b_.append(r"\multicolumn{4}{@{}l}{\textit{%s}}\\" % L(t))
     for s in SINGLE:
         d = R["diff"][(grp, "WG1", s)]
         c = lambda q, k: (r"$%s$ {\scriptsize$[%s, %s]$}" % tuple(sg(z, k).replace("0.", ".", 1) for z in q))
         c2 = lambda q: (r"$%s$ {\scriptsize$[%s, %s]$}" % tuple(sg(100 * z, 0) for z in q))
         b_.append(f"\\quad {NAME[s]} & {c(d['auroc'], 3)} & {c2(d['matched'])} & {c2(d['det'])}" + r"\\")
-(P / "tab_diff.tex").write_text("\n".join(b_ + [r"\bottomrule", r"\end{tabular}"]))
+(P / f"tab_diff{SFX}.tex").write_text("\n".join(b_ + [r"\bottomrule", r"\end{tabular}"]))
 print({k: N[k] for k in ("MatGuard", "BestSingle", "BestSingleName", "MoreFailures", "AurocGuard", "AurocWin", "MatchWin", "AurocWinEff", "MatchWinEff", "PredHeld", "PredAll")})

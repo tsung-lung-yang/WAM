@@ -6,3 +6,7 @@
 *.fdb_latexmk
 *.out
 fig/*.png
+*.xdv
+zh/
+fig_zh/
+*_zh.*
