@@ -410,3 +410,20 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   interim value overstated it. Success shows no dose-response between 128 and 48 px on this set (-11.0, -11.5).
 - Second suite: caching added, efficient methods run first. The queue process reads scripts/run_suite2.py only when it
   starts it, so pulling this commit before the confirmation runs end is enough.
+
+## 2026-12-22 16:00 — finished episodes in the readout at query 16; closest prior work
+
+- Weakness found by reading wamaudit/monitors.py: T = 16 is the median length of successful A0 fit episodes, and an episode
+  that ended earlier is read at its last query. So many successes are scored at the moment of completion, while failures
+  run to the step limit. Part of every AUROC and detection rate reported so far may reflect 'already finished', not
+  failure prediction. It affects all monitors (value readouts most directly), so its effect on WAM-Guard minus value rise can go either way.
+- scripts/length_check.py measures it: only episodes still running at query H, only their first H queries, H = 4 to 16.
+  Exploration runs only. Run so far on synthetic stand-ins only; no real result is known when this is written.
+- The registered analysis of the confirmation set is not changed. If the clean comparison differs, it is reported next to
+  the registered one, labelled as added later, and the second suite's analysis must fix the clean version before any
+  second-suite monitor number is seen.
+- Prior work. Yeung (CoRL 2026 EEAI workshop, full text read): a SmolVLA action-consistency monitor goes from 49% to 0%
+  detection at 2 of 10 steps; re-tuning recovers 26%. Bysani (RoboPAD workshop, NeurIPS 2026): original text NOT read,
+  known only through notes in Yeung's repository (open-loop replay, probe only, simulated int4/int8, AUC unchanged,
+  coverage shifts, realignment repair). 'Monitors shift after efficiency changes' is therefore not a new claim here
+  and is used as motivation only.
