@@ -136,3 +136,14 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
 - Both over all settings and over the efficient methods alone. The claim 'better than the strongest single monitor' is
   made only if C1 holds over all settings on the second suite. On the confirmation set C1 and C2 are reported as added
   after registration. If C1 fails against some s, the paper names that s.
+
+## Clean comparison: C3 and mechanism predictions (added 2026-12-22 17:21)
+- Known when written: the exploration output of `scripts/clean_analysis.py`. Not known: any clean number of the
+  confirmation set; anything about the second suite.
+- C3 detection with every monitor set to 10% false alarms among the running successes of each setting: WAM-Guard minus s has
+  a 95% paired interval above 0 for every s in V, V2, I, P. Reported next to C2, which is unchanged and failed on exploration.
+- M1 largest |rank correlation| between two of V2, I, P, within successes or within failures, below 0.40.
+  M2 observed d' of the sum between 0.85 and 1.15 times the value for independent errors.
+  M3 at 10% false alarms, I detects more drops and collisions than P (a), P more failed grasps, stalls and placements than I (b).
+  M4 leaving out I, and leaving out P, lowers the AUROC of the sum. No prediction for V2.
+  Judged separately for A0 and for the efficient methods; intervals resample whole episodes.

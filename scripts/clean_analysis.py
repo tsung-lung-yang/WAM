@@ -14,6 +14,11 @@ Rules, fixed 2026-12-22 17:15 for --set conf and --set goal (neither had been lo
   C2  the same for detection at the inherited thresholds, and mean coverage is not more than 0.05 below that of any s.
   Both are given over all settings and over the efficient methods only (1 step, 3 steps, caching, 5 bit).
 Section 3 explains why combining helps; it is descriptive.
+Added 2026-12-22 17:21, after the exploration output of this script and before --set conf or --set goal:
+  C3  detection at MATCHED false alarms: every monitor's threshold is put where 10% of the running successes of that
+      setting raise an alarm (needs outcomes, so it measures ranking quality at a useful operating point, not deployment).
+      Same rule as C1: 95% paired interval above 0 against every single signal. C1 and C2 are unchanged.
+  M1-M4  predictions about why combining helps, read from the exploration output (section 5).
 
     python scripts/clean_analysis.py --set explore    # exploration runs (tag cam)
     python scripts/clean_analysis.py --set conf       # after scripts/confirm_analysis.py; refuses while runs are incomplete
@@ -175,9 +180,9 @@ def stat(R, n, m, k):
     k = k[s["on"][k]]
     v, ok = s[m][k], s["ok"][k]
     if ok.sum() < 5 or (~ok).sum() < 5:
-        return (np.nan,) * 3
+        return (np.nan,) * 4
     t = R["TH"][n][m]
-    return M.auroc(v, ~ok), float(np.mean(v[~ok] > t)), float(np.mean(v[ok] <= t))
+    return M.auroc(v, ~ok), float(np.mean(v[~ok] > t)), float(np.mean(v[ok] <= t)), float(np.mean(v[~ok] > np.quantile(v[ok], 0.90)))
 
 
 ALL, verdict = np.arange(len(E)), {}
@@ -192,21 +197,25 @@ def compare(R, main):
         s = R["S"][n]
         a, b = int((s["on"] & s["ok"]).sum()), int((s["on"] & ~s["ok"]).sum())
         print(f"   {LABEL[n]:<11}{f'{a}/{b}':>10}" + "".join(f"{P[(n, m)][0]:>7.3f} {P[(n, m)][2]:.2f}/{P[(n, m)][1]:.2f}" for m in SINGLE + WG) + f"  {'yes' if R['flag'][n] else 'no'}")
+    print("   detection when every monitor is set to 10% false alarms in that setting")
+    for n in SETS:
+        print(f"   {LABEL[n]:<21}" + "".join(f"{P[(n, m)][3]:>17.2f}" for m in SINGLE + WG))
     B = [rng.integers(0, len(E), len(E)) for _ in range(A.boot if main else min(A.boot, 1000))]
     Q = {(n, m): np.array([stat(R, n, m, k) for k in B]) for n in SETS for m in SINGLE + WG}
     for name, ss in (("all settings", SETS), ("efficient methods", [n for n in SETS if n in EFF])):
         print(f"   mean over {name}: WAM-Guard minus each single signal [95% CI]")
         for m in WG:
-            au, de, co = [], [], []
+            au, de, co, ma = [], [], [], []
             for s in SINGLE:
                 pt = np.mean([np.subtract(P[(n, m)], P[(n, s)]) for n in ss], 0)
                 bs = np.mean([Q[(n, m)] - Q[(n, s)] for n in ss], 0)
                 lo, hi = np.nanpercentile(bs, 2.5, axis=0), np.nanpercentile(bs, 97.5, axis=0)
-                au.append(lo[0] > 0), de.append(lo[1] > 0), co.append(pt[2] >= -0.05)
-                print(f"      {SHOW[m]} - {SHOW[s]:<3} AUROC {pt[0]:+.3f} [{lo[0]:+.3f}, {hi[0]:+.3f}]   detection {pt[1]:+.3f} [{lo[1]:+.3f}, {hi[1]:+.3f}]   coverage {pt[2]:+.3f} [{lo[2]:+.3f}, {hi[2]:+.3f}]")
+                au.append(lo[0] > 0), de.append(lo[1] > 0), co.append(pt[2] >= -0.05), ma.append(lo[3] > 0)
+                print(f"      {SHOW[m]} - {SHOW[s]:<3} AUROC {pt[0]:+.3f} [{lo[0]:+.3f}, {hi[0]:+.3f}]   detection {pt[1]:+.3f} [{lo[1]:+.3f}, {hi[1]:+.3f}]   coverage {pt[2]:+.3f} [{lo[2]:+.3f}, {hi[2]:+.3f}]   matched detection {pt[3]:+.3f} [{lo[3]:+.3f}, {hi[3]:+.3f}]")
             if main:
                 verdict[f"{SHOW[m]} C1 AUROC above every single signal, {name}"] = all(au)
                 verdict[f"{SHOW[m]} C2 detection above every single signal, coverage at most 0.05 lower, {name}"] = all(de) and all(co)
+                verdict[f"{SHOW[m]} C3 detection at 10% false alarms above every single signal, {name}"] = all(ma)
 
 
 HS = [T] + [h for h in (round(3 * T / 4), T // 2) if h >= 3]
@@ -264,6 +273,59 @@ for g, names in G.items():
     for k in sorted({q for q in kind if q}, key=lambda q: -np.sum(kind == q)):
         hit = kind == k
         print(f"      {k:<15}{hit.sum():>5}" + "".join(f"{al[m][hit].mean():>6.0%}" for m in ("M-V2", "M-I", "M-P", "v1", "v2")) + ("   (few)" if hit.sum() < 10 else ""))
-print("\n4. Rules C1 and C2 at H = T" + (" (exploration: not a test)" if A.set == "explore" else ""))
+print("\n4. Rules C1, C2 and C3 at H = T" + (" (exploration: not a test)" if A.set == "explore" else ""))
 for k, v in verdict.items():
     print(f"   {'HOLDS' if v else 'fails':<6} {k}")
+
+print("\n5. Predictions about the mechanism (H = T; episodes resampled as a whole, all their settings together)")
+VISIBLE, STUCK = ("drop", "collision"), ("grasp_fail", "timeout_stall", "placement")
+
+
+def table(names):
+    c = {k: [] for k in ("e", "ok", "kind", *FULL, "aI", "aP")}
+    for n in names:
+        s = R["S"][n]
+        on = s["on"]
+        c["e"].append(np.flatnonzero(on)), c["ok"].append(s["ok"][on])
+        c["kind"].append(np.array([D[n][i]["kind"] or "" for i in E[on]], object))
+        for q in FULL:
+            c[q].append(s["z"][q])
+        for q, m in (("aI", "M-I"), ("aP", "M-P")):  # alarms at 10% false alarms in this setting, so the two are comparable
+            v = s[m][on]
+            c[q].append(v > np.quantile(v[s["ok"][on]], 0.90))
+    return {k: np.concatenate(v) for k, v in c.items()}
+
+
+def facts(t, k):
+    ok, x = t["ok"][k], {q: t[q][k] for q in FULL}
+    r = [abs(np.corrcoef(rank(x[a][g_]), rank(x[b][g_]))[0, 1]) for a, b in (("M-V2", "M-I"), ("M-V2", "M-P"), ("M-I", "M-P")) for g_ in (ok, ~ok)]
+    v = {q: (x[q][ok].var() + x[q][~ok].var()) / 2 for q in FULL}
+    tot = sum(x[q] for q in FULL)
+    seen_ = np.sqrt((tot[ok].var() + tot[~ok].var()) / 2)
+    df = lambda kinds: (lambda h: np.mean(t["aI"][k][h]) - np.mean(t["aP"][k][h]) if h.any() else np.nan)(np.isin(t["kind"][k], kinds) & ~ok)
+    loss = lambda q: M.auroc(tot, ~ok) - M.auroc(tot - x[q], ~ok)
+    return [max(r), np.sqrt(sum(v.values())) / seen_, df(VISIBLE), df(STUCK), loss("M-V2"), loss("M-I"), loss("M-P")]
+
+
+NAMES = ["M1 largest |rank correlation| between two signals (predicted below 0.40)",
+         "M2 observed d' of the sum / d' if errors were independent (predicted 0.85 to 1.15)",
+         "M3a drop, collision: detection of I minus P, both at 10% false alarms (predicted above 0)",
+         "M3b failed grasp, stall, placement: the same difference (predicted below 0)",
+         "M4 AUROC lost without V2", "M4 AUROC lost without I (predicted above 0)", "M4 AUROC lost without P (predicted above 0)"]
+RULE = [lambda p, lo, hi: p < 0.40, lambda p, lo, hi: 0.85 <= p <= 1.15, lambda p, lo, hi: lo > 0, lambda p, lo, hi: hi < 0,
+        None, lambda p, lo, hi: lo > 0, lambda p, lo, hi: lo > 0]
+for g, names in G.items():
+    t = table(names)
+    where = [np.flatnonzero(t["e"] == e) for e in range(len(E))]
+    p = facts(t, np.arange(len(t["e"])))
+    bs = []
+    for _ in range(min(A.boot, 1000)):
+        k = np.concatenate([where[e] for e in rng.integers(0, len(E), len(E))])
+        if 5 < t["ok"][k].sum() < len(k) - 5:
+            bs.append(facts(t, k))
+    lo, hi = np.nanpercentile(np.array(bs, float), 2.5, axis=0), np.nanpercentile(np.array(bs, float), 97.5, axis=0)
+    print(f"   --- {g}")
+    for nm, a, b, c, f in zip(NAMES, p, lo, hi, RULE):
+        print(f"      {'' if f is None else 'n/a' if not np.isfinite(a) else 'HOLDS' if f(a, b, c) else 'fails':<6} {nm}: {a:+.3f} [{b:+.3f}, {c:+.3f}]")
+if A.set == "explore":
+    print("   (the predictions were read from these runs, so agreement here is not evidence)")

@@ -446,3 +446,24 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   coverage of failures goes 0.77 -> 0.41; over all 15 cells AUC moves by up to 0.19, so 'AUC unchanged' is not general.
   Repair: ridge map on paired activations (Duan 2606.15980). It also describes the episode-length leak (0.92 at
   termination) and evaluates at a fixed horizon on surviving episodes: cite it for the clean comparison used here.
+
+## 2026-12-22 17:21 — first output of the clean comparison (exploration runs, H = 16)
+
+- WAM-Guard v1 against every single signal, mean over the seven settings: AUROC +0.154 (V), +0.126 (V2), +0.100 (I),
+  +0.093 (P), all intervals above 0; the same over the four efficient methods (+0.089 to +0.157). C1 holds. At H = 12 also;
+  at H = 8 not against I (+0.031 [-0.029, +0.095]) and P (+0.037 [-0.024, +0.101]).
+- C2 FAILS because of the probe: about the same detection (0.61 against 0.63, difference -0.019 [-0.111, +0.066]), but the
+  probe's false alarms are far higher (coverage 0.78 against 0.94). C2 asks for more detection whatever the false alarms
+  are. It is kept and will be reported. C3 (detection at 10% false alarms for everybody) is added next to it now,
+  before the confirmation set or the second suite is analysed this way.
+- Version 2 (drop the probe when flagged) is worse than version 1 on running episodes: 3 steps 0.858 -> 0.811, 5 bit
+  0.835 -> 0.764, 128 px 0.852 -> 0.793, 48 px 0.875 -> 0.811; it fails C1 against the probe. Version 1's coverage is
+  0.89-0.99 here. Reason to not put version 2 forward; decided on 12/23 with the written diagnosis of version 1.
+- Why combining helps (descriptive): rank correlations between signals -0.23 to +0.23; d' of the sum 2.02 observed, 2.00
+  if errors were independent (efficient methods 1.49 and 1.60). About 40% of failures raise exactly one of the three alarms.
+  On A0 34% of successes raise at least one alarm, WAM-Guard alarms on 7%.
+- The value signal adds little: without V2 the AUROC is 0.900 against 0.915 on A0 and 0.847 against 0.845 over the efficient
+  methods. V2 stays in the monitor (frozen 12/21); the ablation is reported.
+- Failure types (efficient methods, own thresholds): imagined change catches drops (78%) and collisions (86%), the probe
+  failed grasps (66%), stalls (65%) and placements (52%). On A0 alone the counts are small and the split for drops is
+  weak (67% against 60%). Predictions M1-M4 in scripts/clean_analysis.py test this on the new sets.
