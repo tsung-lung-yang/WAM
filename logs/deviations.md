@@ -467,3 +467,12 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Failure types (efficient methods, own thresholds): imagined change catches drops (78%) and collisions (86%), the probe
   failed grasps (66%), stalls (65%) and placements (52%). On A0 alone the counts are small and the split for drops is
   weak (67% against 60%). Predictions M1-M4 in scripts/clean_analysis.py test this on the new sets.
+
+## 2026-12-22 18:10 — A0 with other sampling noise, 194 of 200 episodes (success only, no monitor quantity)
+
+- Gap to A0 -3.1 points [-8.2, +1.5], 15 lost / 9 gained, 12.4% of episodes change outcome. 1 step: -5.5 [-10.5, -1.0],
+  18 / 7, 12.5%. So the share of changed outcomes under 1 step is what sampling noise alone produces; its success is
+  lower in both independent sets, but how much of the 5.5 points is noise cannot be separated here. The paper must
+  give the noise comparison next to the cost of 1 step. 128 px (17.0%) and 48 px (25.5%) are clearly above it.
+- H3 for 1 step sits on the edge of its rule (limit = twice the noise gap, 6.2 at this point) and can go either way with
+  the last 6 episodes. It is not strong evidence in either direction.
