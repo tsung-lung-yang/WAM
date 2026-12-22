@@ -1,0 +1,212 @@
+CONFIRMATION RUNS, clean comparison (added 12/22, not part of the 12/21 registration).
+SECONDARY: evaluated on all 200 episodes; the label-free steps still use only the first 10 per task, without outcomes.
+T = 16; fit episodes 100, label-free episodes 100, evaluation episodes 200
+
+1. How much of the earlier numbers came from finished episodes? Successes already over before query T:
+   A0 48%, A0 noise 2 47%, 1 step 49%, caching 43%, 5 bit 38%, 128 px 46%, 48 px 29%
+
+2. WAM-Guard against single signals, only episodes still running
+
+   H = 16 (main); fit: 33 successes, 37 failures still running
+   AUROC, coverage/detection
+               succ/fail                V               V2                I                P              WG1              WG2  probe flagged
+   A0              63/78  0.752 0.92/0.38  0.793 0.90/0.44  0.676 0.92/0.31  0.737 0.84/0.60  0.858 0.97/0.50  0.858 0.97/0.50  no
+   A0 noise 2      61/84  0.765 0.93/0.37  0.787 0.95/0.42  0.689 0.92/0.32  0.704 0.75/0.61  0.854 0.93/0.51  0.854 0.93/0.51  no
+   1 step          57/89  0.691 0.91/0.27  0.724 0.89/0.35  0.686 0.88/0.34  0.681 0.70/0.61  0.801 0.91/0.45  0.765 0.96/0.34  yes
+   caching         60/94  0.711 0.92/0.30  0.749 0.88/0.38  0.701 0.88/0.37  0.699 0.77/0.57  0.835 0.93/0.56  0.835 0.93/0.56  no
+   5 bit          61/102  0.690 0.97/0.32  0.724 0.92/0.42  0.663 0.80/0.32  0.707 0.85/0.58  0.817 0.92/0.50  0.817 0.92/0.50  no
+   128 px         54/100  0.667 0.91/0.27  0.687 0.85/0.32  0.717 0.91/0.29  0.690 0.59/0.69  0.797 0.93/0.45  0.763 0.96/0.30  yes
+   48 px          70/101  0.692 0.94/0.33  0.718 0.91/0.39  0.759 0.79/0.58  0.727 0.54/0.79  0.827 0.91/0.56  0.793 0.96/0.48  yes
+   detection when every monitor is set to 10% false alarms in that setting
+   A0                                0.41             0.49             0.31             0.41             0.73             0.73
+   A0 noise 2                        0.39             0.45             0.32             0.17             0.70             0.70
+   1 step                            0.27             0.35             0.34             0.06             0.52             0.52
+   caching                           0.30             0.38             0.32             0.20             0.63             0.63
+   5 bit                             0.42             0.44             0.24             0.30             0.55             0.55
+   128 px                            0.31             0.32             0.31             0.25             0.50             0.51
+   48 px                             0.34             0.41             0.50             0.34             0.63             0.51
+   mean over all settings: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.117 [+0.064, +0.171]   detection +0.185 [+0.114, +0.258]   coverage +0.001 [-0.049, +0.060]   matched detection +0.260 [+0.082, +0.327]
+      WG1 - V2  AUROC +0.087 [+0.043, +0.130]   detection +0.118 [+0.052, +0.188]   coverage +0.027 [-0.026, +0.087]   matched detection +0.203 [+0.052, +0.270]
+      WG1 - I   AUROC +0.128 [+0.073, +0.187]   detection +0.143 [+0.048, +0.237]   coverage +0.059 [+0.006, +0.114]   matched detection +0.276 [+0.116, +0.339]
+      WG1 - P   AUROC +0.121 [+0.064, +0.182]   detection -0.130 [-0.212, -0.053]   coverage +0.208 [+0.146, +0.285]   matched detection +0.362 [+0.096, +0.444]
+      WG2 - V   AUROC +0.102 [+0.054, +0.150]   detection +0.135 [+0.065, +0.207]   coverage +0.020 [-0.025, +0.073]   matched detection +0.245 [+0.090, +0.307]
+      WG2 - V2  AUROC +0.072 [+0.032, +0.112]   detection +0.068 [+0.004, +0.133]   coverage +0.046 [-0.003, +0.103]   matched detection +0.188 [+0.060, +0.252]
+      WG2 - I   AUROC +0.113 [+0.063, +0.167]   detection +0.093 [+0.006, +0.177]   coverage +0.078 [+0.028, +0.133]   matched detection +0.261 [+0.117, +0.327]
+      WG2 - P   AUROC +0.106 [+0.039, +0.177]   detection -0.180 [-0.268, -0.096]   coverage +0.227 [+0.163, +0.302]   matched detection +0.347 [+0.087, +0.436]
+   mean over efficient methods: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.120 [+0.061, +0.181]   detection +0.207 [+0.132, +0.284]   coverage -0.011 [-0.071, +0.056]   matched detection +0.235 [+0.031, +0.319]
+      WG1 - V2  AUROC +0.085 [+0.034, +0.136]   detection +0.120 [+0.044, +0.200]   coverage +0.023 [-0.038, +0.091]   matched detection +0.174 [-0.013, +0.262]
+      WG1 - I   AUROC +0.134 [+0.073, +0.199]   detection +0.160 [+0.052, +0.263]   coverage +0.067 [+0.001, +0.138]   matched detection +0.267 [+0.089, +0.355]
+      WG1 - P   AUROC +0.122 [+0.057, +0.193]   detection -0.082 [-0.175, +0.004]   coverage +0.148 [+0.073, +0.237]   matched detection +0.377 [+0.017, +0.453]
+      WG2 - V   AUROC +0.109 [+0.053, +0.165]   detection +0.170 [+0.091, +0.250]   coverage +0.007 [-0.053, +0.071]   matched detection +0.235 [+0.061, +0.308]
+      WG2 - V2  AUROC +0.073 [+0.027, +0.119]   detection +0.083 [+0.013, +0.154]   coverage +0.040 [-0.022, +0.109]   matched detection +0.174 [+0.021, +0.255]
+      WG2 - I   AUROC +0.122 [+0.066, +0.184]   detection +0.123 [+0.031, +0.212]   coverage +0.084 [+0.023, +0.153]   matched detection +0.267 [+0.111, +0.351]
+      WG2 - P   AUROC +0.110 [+0.039, +0.189]   detection -0.120 [-0.223, -0.024]   coverage +0.165 [+0.091, +0.255]   matched detection +0.377 [+0.041, +0.451]
+
+   H = 12; fit: 60 successes, 37 failures still running
+   AUROC, coverage/detection
+               succ/fail                V               V2                I                P              WG1              WG2  probe flagged
+   A0             114/78  0.700 0.89/0.45  0.723 0.91/0.40  0.687 0.96/0.28  0.701 0.84/0.55  0.777 0.92/0.49  0.777 0.92/0.49  no
+   A0 noise 2     110/84  0.736 0.93/0.40  0.757 0.93/0.38  0.702 0.97/0.25  0.697 0.83/0.55  0.795 0.90/0.48  0.795 0.90/0.48  no
+   1 step         103/89  0.702 0.88/0.33  0.728 0.90/0.30  0.666 0.91/0.31  0.657 0.83/0.51  0.757 0.87/0.44  0.757 0.87/0.44  no
+   caching         99/94  0.693 0.90/0.34  0.726 0.91/0.33  0.679 0.91/0.31  0.682 0.87/0.51  0.756 0.90/0.50  0.756 0.90/0.50  no
+   5 bit          93/102  0.661 0.92/0.37  0.686 0.92/0.36  0.600 0.81/0.25  0.659 0.88/0.39  0.692 0.89/0.43  0.692 0.89/0.43  no
+   128 px         93/100  0.686 0.88/0.34  0.705 0.89/0.32  0.695 0.95/0.21  0.666 0.81/0.54  0.756 0.90/0.45  0.756 0.90/0.45  no
+   48 px          96/101  0.648 0.89/0.36  0.682 0.90/0.34  0.739 0.91/0.46  0.666 0.79/0.50  0.755 0.85/0.52  0.755 0.85/0.52  no
+   detection when every monitor is set to 10% false alarms in that setting
+   A0                                0.45             0.47             0.31             0.47             0.53             0.53
+   A0 noise 2                        0.45             0.45             0.35             0.39             0.48             0.48
+   1 step                            0.31             0.33             0.33             0.45             0.44             0.44
+   caching                           0.34             0.36             0.32             0.45             0.50             0.50
+   5 bit                             0.43             0.48             0.23             0.39             0.43             0.43
+   128 px                            0.29             0.31             0.29             0.34             0.45             0.45
+   48 px                             0.31             0.33             0.50             0.38             0.46             0.46
+   mean over all settings: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.066 [+0.015, +0.114]   detection +0.103 [+0.049, +0.165]   coverage -0.008 [-0.051, +0.037]   matched detection +0.099 [-0.005, +0.220]
+      WG1 - V2  AUROC +0.040 [-0.003, +0.079]   detection +0.125 [+0.077, +0.181]   coverage -0.017 [-0.057, +0.023]   matched detection +0.078 [-0.025, +0.155]
+      WG1 - I   AUROC +0.074 [+0.019, +0.131]   detection +0.176 [+0.081, +0.268]   coverage -0.025 [-0.067, +0.012]   matched detection +0.138 [+0.038, +0.250]
+      WG1 - P   AUROC +0.080 [+0.020, +0.134]   detection -0.035 [-0.113, +0.035]   coverage +0.056 [+0.004, +0.108]   matched detection +0.058 [-0.047, +0.141]
+      WG2 - V   AUROC +0.066 [+0.015, +0.114]   detection +0.103 [+0.049, +0.165]   coverage -0.008 [-0.051, +0.037]   matched detection +0.099 [-0.005, +0.220]
+      WG2 - V2  AUROC +0.040 [-0.003, +0.079]   detection +0.125 [+0.077, +0.181]   coverage -0.017 [-0.057, +0.023]   matched detection +0.078 [-0.025, +0.155]
+      WG2 - I   AUROC +0.074 [+0.019, +0.131]   detection +0.176 [+0.081, +0.268]   coverage -0.025 [-0.067, +0.012]   matched detection +0.138 [+0.038, +0.250]
+      WG2 - P   AUROC +0.080 [+0.020, +0.134]   detection -0.035 [-0.113, +0.035]   coverage +0.056 [+0.004, +0.108]   matched detection +0.058 [-0.047, +0.141]
+   mean over efficient methods: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.050 [-0.003, +0.103]   detection +0.110 [+0.047, +0.176]   coverage -0.014 [-0.064, +0.034]   matched detection +0.094 [-0.049, +0.209]
+      WG1 - V2  AUROC +0.022 [-0.024, +0.069]   detection +0.125 [+0.068, +0.183]   coverage -0.024 [-0.075, +0.026]   matched detection +0.067 [-0.073, +0.149]
+      WG1 - I   AUROC +0.087 [+0.024, +0.152]   detection +0.164 [+0.059, +0.266]   coverage +0.012 [-0.046, +0.061]   matched detection +0.166 [+0.049, +0.272]
+      WG1 - P   AUROC +0.069 [+0.001, +0.132]   detection -0.013 [-0.104, +0.069]   coverage +0.027 [-0.033, +0.084]   matched detection +0.027 [-0.096, +0.157]
+      WG2 - V   AUROC +0.050 [-0.003, +0.103]   detection +0.110 [+0.047, +0.176]   coverage -0.014 [-0.064, +0.034]   matched detection +0.094 [-0.049, +0.209]
+      WG2 - V2  AUROC +0.022 [-0.024, +0.069]   detection +0.125 [+0.068, +0.183]   coverage -0.024 [-0.075, +0.026]   matched detection +0.067 [-0.073, +0.149]
+      WG2 - I   AUROC +0.087 [+0.024, +0.152]   detection +0.164 [+0.059, +0.266]   coverage +0.012 [-0.046, +0.061]   matched detection +0.166 [+0.049, +0.272]
+      WG2 - P   AUROC +0.069 [+0.001, +0.132]   detection -0.013 [-0.104, +0.069]   coverage +0.027 [-0.033, +0.084]   matched detection +0.027 [-0.096, +0.157]
+
+   H = 8; fit: 63 successes, 37 failures still running
+   AUROC, coverage/detection
+               succ/fail                V               V2                I                P              WG1              WG2  probe flagged
+   A0             122/78  0.641 0.90/0.23  0.673 0.89/0.35  0.651 0.94/0.18  0.710 0.80/0.54  0.735 0.89/0.44  0.735 0.89/0.44  no
+   A0 noise 2     116/84  0.633 0.92/0.24  0.673 0.91/0.35  0.666 0.95/0.18  0.721 0.81/0.54  0.729 0.89/0.42  0.729 0.89/0.42  no
+   1 step         111/89  0.601 0.92/0.21  0.628 0.92/0.30  0.630 0.89/0.18  0.678 0.81/0.48  0.685 0.87/0.35  0.685 0.87/0.35  no
+   caching        106/94  0.574 0.92/0.21  0.626 0.91/0.36  0.632 0.85/0.23  0.697 0.80/0.60  0.690 0.86/0.41  0.690 0.86/0.41  no
+   5 bit          98/102  0.580 0.95/0.22  0.625 0.91/0.39  0.553 0.79/0.20  0.660 0.74/0.55  0.632 0.80/0.46  0.632 0.80/0.46  no
+   128 px        100/100  0.612 0.90/0.20  0.641 0.88/0.29  0.645 0.93/0.18  0.682 0.69/0.64  0.701 0.90/0.42  0.681 0.91/0.28  yes
+   48 px          99/101  0.587 0.91/0.15  0.634 0.88/0.34  0.679 0.85/0.41  0.670 0.44/0.73  0.716 0.89/0.45  0.701 0.88/0.41  yes
+   detection when every monitor is set to 10% false alarms in that setting
+   A0                                0.26             0.33             0.22             0.44             0.41             0.41
+   A0 noise 2                        0.32             0.40             0.23             0.39             0.38             0.38
+   1 step                            0.27             0.34             0.18             0.34             0.33             0.33
+   caching                           0.31             0.39             0.18             0.44             0.30             0.30
+   5 bit                             0.38             0.45             0.15             0.34             0.38             0.38
+   128 px                            0.23             0.25             0.19             0.38             0.44             0.29
+   48 px                             0.21             0.29             0.28             0.37             0.45             0.34
+   mean over all settings: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.094 [+0.043, +0.143]   detection +0.212 [+0.138, +0.286]   coverage -0.045 [-0.091, +0.000]   matched detection +0.101 [-0.033, +0.202]
+      WG1 - V2  AUROC +0.055 [+0.015, +0.094]   detection +0.081 [+0.025, +0.142]   coverage -0.027 [-0.076, +0.019]   matched detection +0.032 [-0.078, +0.144]
+      WG1 - I   AUROC +0.062 [+0.001, +0.127]   detection +0.198 [+0.117, +0.281]   coverage -0.014 [-0.073, +0.050]   matched detection +0.181 [+0.024, +0.284]
+      WG1 - P   AUROC +0.010 [-0.034, +0.053]   detection -0.162 [-0.238, -0.087]   coverage +0.142 [+0.092, +0.189]   matched detection -0.001 [-0.102, +0.086]
+      WG2 - V   AUROC +0.089 [+0.040, +0.137]   detection +0.186 [+0.115, +0.256]   coverage -0.045 [-0.088, -0.003]   matched detection +0.064 [-0.039, +0.179]
+      WG2 - V2  AUROC +0.050 [+0.013, +0.086]   detection +0.055 [+0.001, +0.113]   coverage -0.027 [-0.071, +0.014]   matched detection -0.005 [-0.084, +0.124]
+      WG2 - I   AUROC +0.056 [+0.000, +0.117]   detection +0.173 [+0.095, +0.255]   coverage -0.014 [-0.072, +0.047]   matched detection +0.144 [+0.024, +0.264]
+      WG2 - P   AUROC +0.005 [-0.047, +0.055]   detection -0.187 [-0.265, -0.107]   coverage +0.142 [+0.089, +0.189]   matched detection -0.038 [-0.119, +0.076]
+   mean over efficient methods: WAM-Guard minus each single signal [95% CI]
+      WG1 - V   AUROC +0.084 [+0.028, +0.137]   detection +0.194 [+0.114, +0.273]   coverage -0.085 [-0.146, -0.033]   matched detection +0.015 [-0.103, +0.168]
+      WG1 - V2  AUROC +0.043 [+0.000, +0.083]   detection +0.056 [-0.003, +0.125]   coverage -0.068 [-0.131, -0.016]   matched detection -0.059 [-0.148, +0.098]
+      WG1 - I   AUROC +0.064 [-0.003, +0.132]   detection +0.205 [+0.111, +0.295]   coverage +0.001 [-0.077, +0.085]   matched detection +0.166 [+0.032, +0.289]
+      WG1 - P   AUROC -0.010 [-0.058, +0.040]   detection -0.135 [-0.214, -0.047]   coverage +0.057 [-0.001, +0.111]   matched detection -0.037 [-0.136, +0.084]
+      WG2 - V   AUROC +0.084 [+0.028, +0.137]   detection +0.194 [+0.114, +0.273]   coverage -0.085 [-0.146, -0.033]   matched detection +0.015 [-0.103, +0.168]
+      WG2 - V2  AUROC +0.043 [+0.000, +0.083]   detection +0.056 [-0.003, +0.125]   coverage -0.068 [-0.131, -0.016]   matched detection -0.059 [-0.148, +0.098]
+      WG2 - I   AUROC +0.064 [-0.003, +0.132]   detection +0.205 [+0.111, +0.295]   coverage +0.001 [-0.077, +0.085]   matched detection +0.166 [+0.032, +0.289]
+      WG2 - P   AUROC -0.010 [-0.058, +0.040]   detection -0.135 [-0.214, -0.047]   coverage +0.057 [-0.001, +0.111]   matched detection -0.037 [-0.136, +0.084]
+
+3. Why does combining help? (H = 16; V2, I, P unrepaired; descriptive)
+   note: the probe is flagged in 1 step; its unrepaired threshold is off there
+
+   --- A0: 63 successes, 78 failures
+   3a rank correlation between signals (near 0 = errors are independent)
+      V2 I   successes +0.11   failures -0.02
+      V2 P   successes +0.17   failures +0.38
+      I  P   successes -0.13   failures -0.02
+   3b which alarms fire (V2, I, P at their own thresholds); last column: share of these that WAM-Guard v1 also alarms on
+      alarms from   failures   WG1   successes   WG1
+      none               21%    6%         70%    0%
+      P                  18%   14%         14%   11%
+      I                  13%   40%          6%    0%
+      V2                  6%   20%          8%    0%
+      I+P                 5%   50%          0%     -
+      V2+P               24%  100%          0%     -
+      V2+I                0%     -          0%     -
+      V2+I+P             13%  100%          2%  100%
+   3c separation d' = (mean failure - mean success) / sd; combined d' if errors were independent, and as observed
+      V2 1.18  I 0.70  P 0.82   combined: independent 1.55, observed 1.48
+   3d AUROC of the mean when one signal is left out
+      all three 0.858   without V2 0.789   without I 0.826   without P 0.825
+   3e detection by failure type (heuristic labels from the simulator state)
+      type               n    V2     I     P   WG1   WG2
+      grasp_fail        35   40%   29%   77%   49%   49%
+      timeout_stall     18   39%   33%   44%   50%   50%
+      drop               8   50%   62%   62%   75%   75%   (few)
+      other              6   50%   17%   33%   33%   33%   (few)
+      placement          5   60%    0%   40%   40%   40%   (few)
+      collision          5   40%   40%   60%   40%   40%   (few)
+      wrong_object       1  100%    0%    0%  100%  100%   (few)
+
+   --- efficient: 178 successes, 285 failures (same episodes under 3 settings, so not independent)
+   3a rank correlation between signals (near 0 = errors are independent)
+      V2 I   successes +0.24   failures +0.12
+      V2 P   successes +0.13   failures +0.13
+      I  P   successes -0.14   failures -0.21
+   3b which alarms fire (V2, I, P at their own thresholds); last column: share of these that WAM-Guard v1 also alarms on
+      alarms from   failures   WG1   successes   WG1
+      none               16%    2%         58%    0%
+      P                  25%   31%         18%    9%
+      I                  13%   41%         12%   18%
+      V2                  6%   18%          7%    0%
+      I+P                 7%   65%          2%   67%
+      V2+P               18%  100%          3%   80%
+      V2+I                6%   83%          1%  100%
+      V2+I+P              8%  100%          0%     -
+   3c separation d' = (mean failure - mean success) / sd; combined d' if errors were independent, and as observed
+      V2 0.95  I 0.70  P 0.68   combined: independent 1.34, observed 1.32
+   3d AUROC of the mean when one signal is left out
+      all three 0.817   without V2 0.772   without I 0.785   without P 0.772
+   3e detection by failure type (heuristic labels from the simulator state)
+      type               n    V2     I     P   WG1   WG2
+      grasp_fail       112   37%   29%   70%   52%   47%
+      timeout_stall     52   38%   38%   50%   50%   40%
+      other             40   38%   15%   65%   50%   45%
+      drop              29   34%   55%   41%   52%   55%
+      placement         20   35%   10%   40%   30%   30%
+      wrong_object      17   71%   71%   53%   71%   76%
+      collision         15   33%   60%   53%   47%   47%
+
+4. Rules C1, C2 and C3 at H = T
+   HOLDS  WG1 C1 AUROC above every single signal, all settings
+   fails  WG1 C2 detection above every single signal, coverage at most 0.05 lower, all settings
+   HOLDS  WG1 C3 detection at 10% false alarms above every single signal, all settings
+   HOLDS  WG2 C1 AUROC above every single signal, all settings
+   fails  WG2 C2 detection above every single signal, coverage at most 0.05 lower, all settings
+   HOLDS  WG2 C3 detection at 10% false alarms above every single signal, all settings
+   HOLDS  WG1 C1 AUROC above every single signal, efficient methods
+   fails  WG1 C2 detection above every single signal, coverage at most 0.05 lower, efficient methods
+   fails  WG1 C3 detection at 10% false alarms above every single signal, efficient methods
+   HOLDS  WG2 C1 AUROC above every single signal, efficient methods
+   fails  WG2 C2 detection above every single signal, coverage at most 0.05 lower, efficient methods
+   HOLDS  WG2 C3 detection at 10% false alarms above every single signal, efficient methods
+
+5. Predictions about the mechanism (H = T; episodes resampled as a whole, all their settings together)
+   --- A0
+      HOLDS  M1 largest |rank correlation| between two signals (predicted below 0.40): +0.376 [+0.222, +0.583]
+      HOLDS  M2 observed d' of the sum / d' if errors were independent (predicted 0.85 to 1.15): +0.951 [+0.858, +1.073]
+      fails  M3a drop, collision: detection of I minus P, both at 10% false alarms (predicted above 0): +0.231 [-0.100, +0.571]
+      HOLDS  M3b failed grasp, stall, placement: the same difference (predicted below 0): -0.190 [-0.362, -0.017]
+             M4 AUROC lost without V2: +0.069 [+0.016, +0.125]
+      fails  M4 AUROC lost without I (predicted above 0): +0.032 [-0.016, +0.079]
+      fails  M4 AUROC lost without P (predicted above 0): +0.033 [-0.007, +0.079]
+   --- efficient
+      HOLDS  M1 largest |rank correlation| between two signals (predicted below 0.40): +0.240 [+0.192, +0.432]
+      HOLDS  M2 observed d' of the sum / d' if errors were independent (predicted 0.85 to 1.15): +0.984 [+0.917, +1.060]
+      HOLDS  M3a drop, collision: detection of I minus P, both at 10% false alarms (predicted above 0): +0.295 [+0.062, +0.500]
+      fails  M3b failed grasp, stall, placement: the same difference (predicted below 0): +0.060 [-0.064, +0.188]
+             M4 AUROC lost without V2: +0.045 [+0.008, +0.082]
+      fails  M4 AUROC lost without I (predicted above 0): +0.032 [-0.006, +0.073]
+      HOLDS  M4 AUROC lost without P (predicted above 0): +0.045 [+0.014, +0.083]

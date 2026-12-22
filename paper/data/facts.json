@@ -1,5 +1,5 @@
 {
- "_note": "Success and latency. Source: logs/deviations.md and the user's status output. null = run not finished.",
+ "_note": "Success and latency from logs/confirm_outputs/summary.txt; registered = scripts/confirm_analysis.py (data/registered.txt).",
  "order": [
   "A0",
   "1 step",
@@ -14,31 +14,61 @@
   "1 step": 0.555,
   "128 px": 0.5,
   "48 px": 0.495,
-  "caching": null,
-  "5 bit": null,
-  "A0 noise 2": null
+  "caching": 0.53,
+  "5 bit": 0.49,
+  "A0 noise 2": 0.58
  },
  "ci_conf": {
+  "A0 noise 2": [
+   -8.0,
+   2.0
+  ],
+  "1 step": [
+   -10.5,
+   -1.0
+  ],
+  "caching": [
+   -13.0,
+   -3.0
+  ],
+  "5 bit": [
+   -18.5,
+   -6.0
+  ],
   "128 px": [
    -16.5,
    -5.5
   ],
-  "1 step": null,
-  "48 px": null,
-  "caching": null,
-  "5 bit": null,
-  "A0 noise 2": null
+  "48 px": [
+   -18.5,
+   -4.5
+  ]
  },
  "lostgained_conf": {
+  "A0 noise 2": [
+   16,
+   10
+  ],
   "1 step": [
    18,
    7
+  ],
+  "caching": [
+   21,
+   5
+  ],
+  "5 bit": [
+   34,
+   10
   ],
   "128 px": [
    28,
    6
   ],
-  "A0 noise 2": null
+  "48 px": [
+   37,
+   14
+  ]
  },
  "gap_explore": {
   "1 step": -4.0,
@@ -53,8 +83,9 @@
   "1 step": 1.23,
   "128 px": 1.96,
   "48 px": 1.95,
-  "caching": null,
-  "5 bit": null
+  "caching": 1.67,
+  "5 bit": 1.94,
+  "A0 noise 2": 1.93
  },
  "latency_fixed": 1.06,
  "latency_step": 0.17,
@@ -67,5 +98,40 @@
   "reused": 11,
   "reseeded": 9,
   "new": 0
+ },
+ "flips_conf": {
+  "A0 noise 2": 13.0,
+  "1 step": 12.5,
+  "caching": 13.0,
+  "5 bit": 22.0,
+  "128 px": 17.0,
+  "48 px": 25.5
+ },
+ "finished_auroc_conf": {
+  "V": 0.833,
+  "V2": 0.855,
+  "WG1": 0.897
+ },
+ "registered_false_alarms": {
+  "order": [
+   "A0",
+   "128 px",
+   "48 px"
+  ],
+  "P": [
+   13.9,
+   37.0,
+   63.6
+  ],
+  "I": [
+   9.0,
+   9.0,
+   24.2
+  ],
+  "V2": [
+   7.4,
+   9.0,
+   10.1
+  ]
  }
 }

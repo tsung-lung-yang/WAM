@@ -9,7 +9,6 @@
 \usetikzlibrary{arrows.meta,positioning,calc}
 \definecolor{wgblue}{HTML}{257DE0}\definecolor{wgorange}{HTML}{F47230}\definecolor{wggreen}{HTML}{00B894}\definecolor{wggray}{HTML}{8A8A8A}
 \newcommand{\method}{WAM-Guard}
-\newcommand{\pending}[1]{{\color{red}[pending]}}
 \newcommand{\takeaway}[1]{\smallskip\noindent\textbf{Takeaway.} \textit{#1}}
 \input{numbers}
 \newtcolorbox{summarybox}{colback=wgblue!5,colframe=wgblue!70,boxrule=.6pt,arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt,fontupper=\small}
@@ -48,10 +47,9 @@
 \end{lrbox}
 \maketitle\setcounter{figure}{1}
 \makeatletter\def\@currentlabel{1}\label{fig:overview}\makeatother
-\ifdraftnumbers\begin{center}\color{red}\footnotesize DRAFT. All monitor numbers and figures currently come from the exploration runs.\\ They are replaced by the confirmation runs before submission.\end{center}\fi
 
 \begin{abstract}
-A robot that acts on its own should notice when it is about to fail. World action models are a new kind of robot policy that, along with each action, also imagines what the robot will see next and estimates how well the task is going. We ask whether these by-products can warn us of failure. Each one alone is a weak warning sign. \method{} reads three of them (how much the estimated progress rises, how much change the model imagines, and what its internal features look like), puts them on one scale, and averages them. In closed-loop tests with Cosmos Policy on ten long manipulation tasks, \method{} catches \nMatGuard{} of failures when 10\% of successful episodes raise a false alarm; the best single signal catches \nBestSingle{}. The advantage remains when the policy is made cheaper to run with fewer denoising steps, caching, or low-precision weights. The reason is simple: the three signals make nearly unrelated mistakes and notice different kinds of failure. We also report practical lessons on testing failure monitors, among them that counting episodes that have already finished makes a monitor look better than it is.
+A robot that acts on its own should notice when it is about to fail. World action models are a new kind of robot policy that, along with each action, also imagines what the robot will see next and estimates how well the task is going. We ask whether these by-products can warn us of failure. Each one alone is a weak warning sign. \method{} reads three of them (how much the estimated progress rises, how much change the model imagines, and what its internal features look like), puts them on one scale, and averages them. We froze this design and then tested it in closed loop on new starting states, with Cosmos Policy on ten long manipulation tasks and in seven settings, including faster and compressed versions of the policy. \method{} separates failures from successes better than every one of its signals (average AUROC \nAurocGuard{} against \nAurocRise{} for the best one). At 10\% false alarms it catches \nMatGuard{} of failures on average, against \nBestSingle{}; this second gap is certain only in a larger secondary sample. The reason is simple: the signals make nearly unrelated mistakes, and which one is best changes from test to test, so an average is the safer choice. We also report practical lessons for testing robot policies, among them that changing nothing but the random noise flips the outcome of one episode in eight.
 \end{abstract}
 
 \section{Introduction}
@@ -69,10 +67,10 @@ Robots fail: they miss a grasp, drop an object, or stall. A \emph{failure monito
 \begin{summarybox}
 \textbf{The paper in one minute}
 \begin{itemize}
-\item \textbf{Problem.} Every failure signal inside a world action model is weak on its own.
+\item \textbf{Problem.} Every failure signal inside a world action model is weak on its own, and nobody knows in advance which one will work best.
 \item \textbf{Method.} Put three signals on one scale and average them. That is all.
-\item \textbf{Main result.} At the same 10\% false alarms, \method{} catches \textbf{\nMatGuard{}} of failures; the best single signal catches \nBestSingle{}.
-\item \textbf{It carries over.} With cheaper inference: \nMatEffGuard{} against \nBestSingleEff{}.
+\item \textbf{Main result.} Better than \emph{every} single signal on new starting states: AUROC \textbf{\nAurocGuard{}} against \nAurocRise{} for the best one.
+\item \textbf{In practice.} At the same 10\% false alarms it catches \textbf{\nMatGuard{}} of failures on average; the best single signal catches \nBestSingle{} (less certain, see Sec.~\ref{sec:results}).
 \item \textbf{Why it works.} The signals make nearly unrelated mistakes, so real failures add up and false alarms cancel out.
 \end{itemize}
 \end{summarybox}
@@ -90,17 +88,17 @@ Robots fail: they miss a grasp, drop an object, or stall. A \emph{failure monito
 \caption{\textbf{Results at a glance.} The first three rows are about \method{}; the others are useful for anyone who tests or speeds up robot policies.}
 \label{tab:glance}
 \renewcommand{\arraystretch}{1.25}
-\begin{tabular}{@{}r@{\hspace{10pt}}p{.42\textwidth}p{.33\textwidth}@{}}
+\begin{tabular}{@{}r@{\hspace{10pt}}p{.44\textwidth}p{.31\textwidth}@{}}
 \toprule
 \multicolumn{1}{c}{Number} & What it says & Why it matters\\
 \midrule
-{\large\textbf{\textcolor{wgblue}{\nMatGuard{} vs.\ \nBestSingle{}}}} & Failures caught by \method{} and by the best single signal, both at 10\% false alarms (Fig.~\ref{fig:main}) & A better monitor without a new model\\
-{\large\textbf{\textcolor{wgblue}{\nFAGuard{} vs.\ \nFAProbe{}}}} & False alarms of \method{} and of a standard probe that catches about as many failures (Fig.~\ref{fig:operating}) & Far fewer needless stops\\
-{\large\textbf{\textcolor{wgblue}{\nMatEffGuard{} vs.\ \nBestSingleEff{}}}} & The first comparison again, with cheaper inference switched on & The monitor survives a faster policy\\
+{\large\textbf{\textcolor{wgblue}{\nAurocGuard{} vs.\ \nAurocRise{}}}} & AUROC of \method{} and of the best single signal; the lead over all four signals is clear (Table~\ref{tab:diff}) & A better monitor without a new model\\
+{\large\textbf{\textcolor{wgblue}{\nMatGuard{} vs.\ \nBestSingle{}}}} & Failures caught at 10\% false alarms, \method{} and the best single signal (Fig.~\ref{fig:main}) & About a third more failures caught\\
+{\large\textbf{\textcolor{wgblue}{\nFAGuard{} vs.\ \nFAProbe{}}}} & False alarms of \method{} and of a standard feature probe when alarm levels are set once and kept (Fig.~\ref{fig:operating}) & Far fewer needless stops\\
 \midrule
-{\large\textbf{$-$36\%}} & Time per query with one denoising step instead of five, for 4 to 5.5 points of success (Fig.~\ref{fig:lessons}d) & A simple speed-up and its real price\\
-{\large\textbf{\nOverMin{}--\nOverMax{}}} & Successful episodes that were already over when the monitor was read (Fig.~\ref{fig:lessons}a) & Many monitor scores may be too good\\
-{\large\textbf{11 of 29}} & First images that changed because the simulator had been used before (Fig.~\ref{fig:lessons}b) & ``Same start'' comparisons may not be the same\\
+{\large\textbf{1 in 8}} & Episodes that change between success and failure when only the random noise changes (Fig.~\ref{fig:lessons}b) & Small success gaps can be pure noise\\
+{\large\textbf{$-$36\%}} & Time per query with one denoising step instead of five (Fig.~\ref{fig:lessons}d) & More time saved than by our caching ($-13\%$)\\
+{\large\textbf{11 of 29}} & First images that changed because the simulator had been used before (Sec.~\ref{sec:lessons}) & ``Same start'' comparisons may not be the same\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -140,8 +138,8 @@ When the policy is changed, for example to make it faster, a signal can drift, a
 \label{sec:setup}
 
 \begin{table*}[t]
-\centering\small
-\caption{\textbf{What we changed about the policy.} Success change is in percentage points relative to the original policy on the same starting states (exploration: 300 episodes per setting; confirmation: 200). Simulated 5-bit weights and shrunken images save no computation in our setup.}
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{What we changed about the policy.} Success change is in percentage points relative to the original policy on the same starting states (exploration: 300 episodes per setting; confirmation: 200, with 95\% intervals). Simulated 5-bit weights and shrunken images save no computation in our setup.}
 \label{tab:settings}
 \input{tab_settings}
 \end{table*}
@@ -154,109 +152,112 @@ When the policy is changed, for example to make it faster, a signal can drift, a
 
 \textbf{Only running episodes count.} We judge at query \nTq{}, the median length of a successful calibration episode, and only for episodes that are still running. Otherwise a monitor gets credit for noticing that a task is already finished (Sec.~\ref{sec:lessons}).
 
-\textbf{Explore first, then confirm.} We chose the signals, the average, and all thresholds on an \emph{exploration} set. We then froze them and ran a \emph{confirmation} set with 200 starting states per setting that had not been used before. The main text reports the confirmation set; Appendix~\ref{app:explore} reports the exploration set. Appendix~\ref{app:timeline} states exactly what was fixed when, including the parts we added later. Intervals are 95\% bootstrap intervals that resample whole episodes.
+\textbf{Explore first, then confirm.} We chose the signals, the average, and all thresholds on an \emph{exploration} set. We then froze them and ran a \emph{confirmation} set with 200 starting states per setting that had not been used before. Half of them serve the drift check; the \emph{main analysis} uses the other 100, on which nothing is fitted or repaired. A \emph{secondary analysis} uses all 200 for more precision. The main text reports the confirmation set; Appendix~\ref{app:explore} reports the exploration set. Appendix~\ref{app:timeline} states exactly what was fixed when, including the parts we added later. Intervals are 95\% bootstrap intervals that resample whole episodes.
 
-\section{Results: More Failures Caught at the Same False Alarms}
+\section{Results: Better Than Every Single Signal}
 \label{sec:results}
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig/main.pdf}
-\caption{\textbf{Main result.} Share of failures caught when every monitor is set to 10\% false alarms. (a) Average over all \nNSettings{} settings. (b) Each setting separately; gray lines connect the weakest single signal with \method{}.}
+\caption{\textbf{Failures caught when every monitor is set to 10\% false alarms.} (a) Average over all \nNSettings{} settings. (b) Each setting separately; gray lines connect the weakest single signal with \method{}. Main analysis, 100 new starting states per setting.}
 \label{fig:main}
 \end{figure*}
 
 \subsection{\method{} beats every single signal}
-Fig.~\ref{fig:main} shows the main result. At 10\% false alarms, \method{} catches \nMatGuard{} of failures on average. The best single signal, \nBestSingleName{}, catches \nBestSingle{}, so \method{} catches \nMoreFailures{} more failures. The value, the signal one might reach for first, catches \nMatValue{}. Average AUROC is \nAurocGuard{} for \method{}, against \nAurocProbe{} for the probe, \nAurocImag{} for imagined change, and \nAurocRise{} for value rise (Table~\ref{tab:main}).
+\textbf{It separates failures from successes better.} The average AUROC is \nAurocGuard{} for \method{}, against \nAurocRise{} for value rise, \nAurocValue{} for the value, \nAurocImag{} for imagined change, and \nAurocProbe{} for the probe. \method{} is the best monitor in each of the \nNSettings{} settings (Table~\ref{tab:main}).
 
-We did not pick one convenient opponent. \method{} is compared with \emph{every} single signal, and we call it better only if the 95\% interval of the difference is above zero for all of them (Table~\ref{tab:diff}). The AUROC gains range from \nGainMin{} to \nGainMax{}.
+\textbf{The lead is clear against all of them.} We did not pick one convenient opponent. We call \method{} better only if the 95\% interval of the difference is above zero for \emph{every} single signal. It is (Table~\ref{tab:diff}): the gains range from \nGainMin{} to \nGainMax{}. The secondary analysis on all 200 starting states agrees, with \nAllAurocGuard{} for \method{} and \nAllAurocRise{} for the best single signal.
 
-\takeaway{Averaging three weak signals gives a clearly stronger monitor than any one of them.}
+\textbf{It catches more failures.} At 10\% false alarms, \method{} catches \nMatGuard{} of failures on average and the best single signal, \nBestSingleName{}, catches \nBestSingle{} (Fig.~\ref{fig:main}). This second measure is noisier, because the alarm level is set on about 30 successful episodes per setting. In the main analysis the lead over value rise is not certain (\nRiseMat{} points); with all 200 starting states it is (\nAllMatGuard{} against \nAllBest{}, difference \nAllRiseMat{} points).
+
+\takeaway{Averaging three weak signals gives a better monitor than any one of them.}
 
 \begin{table*}[t]
 \centering\small
-\caption{\textbf{All settings.} Best monitor per setting in bold. ``succ./fail.'' counts the evaluated episodes still running at query \nTq{}. Rise: value rise. Imag.: imagined change. Guard: \method{}.}
+\caption{\textbf{All settings, main analysis.} Best monitor per setting in bold. ``succ./fail.'' counts the evaluated episodes still running at query \nTq{}. Rise: value rise. Imag.: imagined change. Guard: \method{}.}
 \label{tab:main}
 \input{tab_main}
 \end{table*}
 
 \begin{table}[t]
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
-\caption{\textbf{Gain over each single signal}, averaged over settings, with 95\% intervals. Failures caught in percentage points.}
+\caption{\textbf{Gain over each single signal}, averaged over settings, with 95\% intervals. Main analysis. Failures caught in percentage points.}
 \label{tab:diff}
 \input{tab_diff}
 \end{table}
 
-\subsection{The advantage holds when the policy runs cheaper}
-Counting only the efficient inference methods, \method{} catches \nMatEffGuard{} of failures at 10\% false alarms, against \nBestSingleEff{} for the best single signal. AUROC is \nAurocEffGuard{}, against \nAurocEffProbe{} for the probe and \nAurocEffImag{} for imagined change. With shrunken images the picture is the same (Fig.~\ref{fig:main}b).
+\subsection{The lead remains when the policy runs cheaper}
+Over the three efficient inference methods, the average AUROC is \nAurocEffGuard{} for \method{} and \nAurocEffRise{} for the best single signal. The lead is clear against three of the four signals. Against value rise it is about as large as before, but with fewer settings the main analysis cannot settle it (\nRiseGainEff{}); the secondary analysis can (\nAllRiseGainEff{}).
 
-\takeaway{The monitor does not have to be redesigned when the policy is made cheaper to run.}
+\takeaway{\method{} keeps its average lead with fewer steps, caching, and low-precision weights, without being redesigned.}
 
-\subsection{In use: as many failures caught as the probe, far fewer false alarms}
+\subsection{In use: fewer false alarms than the probe, more failures caught than the rest}
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig/operating.pdf}
-\caption{\textbf{With the alarm levels one would really use.} Every level was set on the original policy and then kept. Up and to the left is better.}
+\caption{\textbf{With the alarm levels one would really use.} Every level was set on the original policy in the exploration runs and then kept. Up and to the left is better.}
 \label{fig:operating}
 \end{figure}
-In practice the alarm level is set once and then kept. Fig.~\ref{fig:operating} shows what happens. The probe catches \nDetProbe{} of failures, about as many as \method{} (\nDetGuard{}), but it interrupts \nFAProbe{} of successful episodes instead of \nFAGuard{}. So at these levels \method{} does \emph{not} catch more failures than the probe (difference \nDetVsProbe{} points); its gain is a much lower false-alarm rate. We had set the stricter goal of beating every single signal on failures caught at its own level, and that goal was not met.
+In practice the alarm level is set once and then kept. Fig.~\ref{fig:operating} shows what happens. \method{} stays close to the intended 10\% false alarms (\nFAGuard{}) and catches \nDetGuard{} of failures, more than value rise (\nDetRise{}), imagined change (\nDetImag{}), and the value (\nDetValue{}). The probe catches somewhat more (\nDetProbe{}), but it interrupts \nFAProbe{} of successful episodes. We had set the stricter goal of catching more failures than \emph{every} single signal at these levels. Because of the probe, that goal was not met.
 
-\subsection{It helps from the middle of a task, not at the start}
+\subsection{It helps later in a task, not at the start}
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig/time.pdf}
 \caption{\textbf{When does combining help?} Average AUROC over all settings when the alarm is checked at different times. Only episodes still running are counted.}
 \label{fig:time}
 \end{figure}
-Early in an episode there is little to see. At query \nEarlyQ{}, \method{} (\nEarlyGuard{}) is not reliably better than imagined change alone (\nEarlyImag{}; difference \nEarlyVsImag{}). The gap opens as evidence builds up (Fig.~\ref{fig:time}). \method{} should not be sold as an \emph{earlier} warning. It is a more reliable one.
+Early in an episode there is little to see, and all monitors are close to guessing. \method{} has the highest average at every time we checked (Fig.~\ref{fig:time}), but at query \nEarlyQ{} and query \nMidQ{} its lead over value rise is within the noise (\nEarlyVsRise{} and \nMidVsRise{}). It should not be sold as an \emph{earlier} warning. It is a more reliable one.
 
-\subsection{What cheaper inference costs}
-One denoising step instead of five cuts the time per query from 1.91 to 1.23 seconds ($-36\%$) and costs 5.5 points of success on the confirmation set and 4.0 on the exploration set (Table~\ref{tab:settings}, Fig.~\ref{fig:lessons}d). One step is already the minimum. A straight line through the two timings suggests that about 1.06 of the remaining 1.23 seconds do not depend on the number of steps, so going further on this hardware means speeding up everything \emph{around} the denoising.
+\subsection{Repairing a drifted signal beats dropping it}
+The drift check flagged the probe in three settings: one step, 128 px, and 48 px. We also tried a variant that simply leaves the probe out when it is flagged. Its AUROC is lower in all three (0.729 against 0.767, 0.714 against 0.735, and 0.768 against 0.789). The differences are small, but they point the same way as in the exploration runs: a drifted signal still carries information.
 
-\section{Why It Works: Unrelated Mistakes, Different Specialties}
+\section{Why It Works: Unrelated Mistakes, and No Reliable Favorite}
 \label{sec:why}
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig/why.pdf}
-\caption{\textbf{Why three signals beat one.} (a) Original policy: how many of the three signals raise an alarm, each at its own level. (b) Failures caught by type, over the efficient methods; number of failing episodes in brackets.}
+\caption{\textbf{Why three signals beat one.} (a) Original policy: how many of the three signals raise an alarm, each at its own level. (b) Average AUROC over the six settings that both sets share. The probe goes from best to worst single signal; the average leads both times.}
 \label{fig:why}
 \end{figure*}
 
 \subsection{The signals make nearly unrelated mistakes}
-If three signals were copies of each other, averaging would not help. Ours are close to independent: among successful episodes and among failing ones, the largest correlation between any two is \nMaxCorr{}. For fully independent errors, theory predicts how well the average should separate failure from success: a distance of \nDIndep{} standard deviations. We observe \nDObs{} (efficient methods: \nDIndepEff{} predicted, \nDObsEff{} observed). The gain is about what independence would give.
+If three signals were copies of each other, averaging would not help. Ours are close to independent: among successful episodes and among failing ones, the largest correlation between any two is \nMaxCorr{}. For fully independent errors, theory predicts how far the average should move failures away from successes: \nDIndep{} standard deviations. We observe \nDObs{} (efficient methods: \nDIndepEff{} predicted, \nDObsEff{} observed). We had written down before the analysis that the two numbers would agree within 15\%, and they do.
 
 \subsection{Real failures add up, false alarms cancel out}
-Fig.~\ref{fig:why}a makes this concrete. At least two signals agree on \nTwoPlusFail{} of failures, but only on \nTwoPlusSucc{} of successes. If we stopped the robot whenever \emph{any} signal raised an alarm, we would interrupt \nAnyAlarmSucc{} of successful episodes. \method{} interrupts \nGuardAlarmSucc{}. At the same time, \nOnlyOneFail{} of failures trigger exactly one signal, so relying on a single one would miss many of them.
+Fig.~\ref{fig:why}a makes this concrete. At least two signals agree on \nTwoPlusFail{} of failures, but only on \nTwoPlusSucc{} of successes. If we stopped the robot whenever \emph{any} signal raised an alarm, we would interrupt \nAnyAlarmSucc{} of successful episodes. \method{} interrupts \nGuardAlarmSucc{}. At the same time, \nOnlyOneFail{} of failures trigger exactly one signal, so no single signal is enough.
 
-\subsection{Each signal has its own specialty}
-Imagined change is best when something goes visibly wrong with an object: it catches \nImagDrop{} of drops and \nImagCollision{} of collisions. The probe is better when nothing much happens: failed grasps (\nProbeGraspfail{}), stalls (\nProbeTimeoutstall{}), and bad placements (\nProbePlacement{}). Failure types are assigned automatically from the simulator state, so they are approximate.
+\subsection{The best single signal changes, so do not bet on one}
+In the exploration runs, the probe was the best single signal and value rise only third. On new starting states the order turned around: value rise came first and the probe last (Fig.~\ref{fig:why}b). Leaving out a signal tells the same story. Without value rise, AUROC on the original policy now falls from \nAblAll{} to \nAblNoRise{}, more than without imagined change (\nAblNoImag{}) or without the probe (\nAblNoProbe{}); in the exploration runs, value rise had mattered least. Someone who had picked the winner of the first test would have been left with the weakest signal in the second. The average was best both times. We noticed this pattern after the fact, so it needs a test of its own.
 
-\subsection{Imagined change and the probe matter most}
-Imagined change and the probe do most of the work. On the original policy, AUROC falls from \nAblAll{} to \nAblNoImag{} without imagined change and to \nAblNoProbe{} without the probe, but only to \nAblNoRise{} without value rise. Over the efficient methods, leaving out value rise changes almost nothing (\nAblAllEff{} with, \nAblNoRiseEff{} without). We kept it because the design was frozen before the confirmation runs. A two-signal version is a natural simplification to test next.
+\subsection{Different specialties: only partly confirmed}
+We had expected imagined change to be better at drops and collisions, and the probe at failed grasps, stalls, and bad placements. The first half held for the efficient methods; the second did not. Unrelated mistakes explain the gain; a neat division of labor does not.
 
-\takeaway{The gain comes from two signals that watch for different things: what the model imagines, and what its features look like.}
+\takeaway{Averaging works because the mistakes are unrelated, and it spares you from guessing which signal to trust.}
 
-\section{Four Lessons for Anyone Testing Robot Policies}
+\section{Five Lessons for Anyone Testing Robot Policies}
 \label{sec:lessons}
 
 These findings came up along the way. They apply to other robot policies and monitors too (Fig.~\ref{fig:lessons}).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig/lessons.pdf}
-\caption{\textbf{Four practical lessons.} (a) AUROC on the original policy, with and without finished episodes (exploration runs). (b) How often the first camera image differed when other episodes had run before. (c) False alarms at the inherited alarm level when images are shrunk and scaled back. (d) Time per query, split into denoising and everything else (estimated from two timings).}
+\caption{\textbf{Practical lessons from the confirmation runs.} (a) AUROC on the original policy, with and without finished episodes. (b) Share of 200 episodes whose outcome differs from the original policy on the same starting state. (c) False alarms at the inherited alarm level when images are shrunk and scaled back (first registered analysis, all 200 episodes). (d) Time per query, split into denoising and everything else (estimated from two timings).}
 \label{fig:lessons}
 \end{figure*}
 
-
+\subsection{Always include a noise-only comparison}
+We ran the original policy twice on the same 200 starting states and changed nothing but the random sampling noise. The outcome flipped in 13\% of episodes, and success moved by 3 points (Fig.~\ref{fig:lessons}b). One-step inference flips the same share (12.5\%). Its success is 5.5 points lower, and it was also lower in the exploration runs, but how much of that is noise we cannot tell. Without the noise-only run, we would have reported the whole gap as the price of speed.
 
 \subsection{Score only episodes that are still running}
-Failing episodes run until the time limit, while successful ones stop early. A monitor read at a fixed time therefore sees many successes at the moment of completion, where success is obvious. In our runs, \nOverMin{}--\nOverMax{} of successful episodes were already over at the time of the check. Counting them raised the AUROC of the value from 0.76 to 0.84 (Fig.~\ref{fig:lessons}a). Two recent studies describe the same trap for other policies~\cite{egooddball,bysani}. It affected our own first analysis, and we changed the evaluation because of it.
+Failing episodes run until the time limit, while successful ones stop early. A monitor read at a fixed time therefore sees many successes at the moment of completion, where success is obvious. In our runs, \nOverMin{} to \nOverMax{} of successful episodes were already over at the time of the check. Counting them raised the AUROC of the value from 0.76 to 0.83 and that of \method{} from 0.83 to 0.90 (Fig.~\ref{fig:lessons}a). Two recent studies describe the same trap for other policies~\cite{egooddball,bysani}. It affected our own first analysis, and we changed the evaluation because of it.
 
 \subsection{Create a new simulator for every episode}
-Paired comparisons assume that both policies start from the same scene. In our tests, running other episodes first changed the first camera image in 11 of 29 checks, in 5 of 10 tasks. Setting the random seed again did not fully fix it (9 of 29). Creating a new simulator did (0 of 29), for about 2 seconds per episode (Fig.~\ref{fig:lessons}b).
+Paired comparisons assume that both policies start from the same scene. In our tests, running other episodes first changed the first camera image in 11 of 29 checks, in 5 of 10 tasks. Setting the random seed again did not fully fix it (9 of 29). Creating a new simulator did (0 of 29), for about 2 seconds per episode.
 
-\subsection{Treat a new camera resolution as a new policy}
-Shrinking images to 128 pixels and scaling them back cost 11 points of success on the confirmation set, but only 1.3 on the exploration set, so one test set would have been misleading. The trained probe reacted most: its false alarms went from \nProbeFAOrig{} to \nProbeFAMid{} at 128 pixels and \nProbeFALow{} at 48. Value rise went from \nRiseFAOrig{} to \nRiseFALow{} (Fig.~\ref{fig:lessons}c). After any change, re-check trained probes first.
+\subsection{The model's own value keeps its alarm level; a trained probe may not}
+We had predicted that the value would keep its false-alarm rate after every change, and it did: in all five changed settings, the rate for value and value rise moved by less than 3 points. The probe's went from 14\% to 37\% with 128 px images and to 64\% with 48 px (Fig.~\ref{fig:lessons}c). A stable alarm rate is not the whole story, though: with 128 px images the value also caught fewer failures (32\% instead of 46\%).
 
-\subsection{Fewer steps help, until everything else dominates}
-With one step, about 1.06 of 1.23 seconds per query are spent outside denoising (Fig.~\ref{fig:lessons}d). From there on, better samplers bring little on this hardware: everything outside the denoising has become the bottleneck.
+\subsection{Fewer steps save more time than our caching, until everything else dominates}
+One denoising step instead of five cuts the time per query from 1.91 to 1.23 seconds ($-36\%$). Our simple caching saves 13\%, and its average success is no better (Table~\ref{tab:settings}). With one step, about 1.06 of 1.23 seconds are spent outside denoising (Fig.~\ref{fig:lessons}d). From there on, better samplers bring little on this hardware: everything around the denoising has become the bottleneck.
 
 \section{Related Work: What Is New Here}
 \label{sec:related}
@@ -296,14 +297,15 @@ To our knowledge, no earlier work combines a world action model's value, imagina
 \begin{itemize}
 \item \textbf{One policy, one task suite, simulation only.} A second suite is running at the time of writing. We have no real-robot results.
 \item \textbf{One kind of difficulty.} Failures come mainly from a moved camera. Other causes may favor other signals.
-\item \textbf{The drift check is limited.} It only sees changes in how often an alarm is raised. In an early look at the confirmation runs, the value caught fewer failures with 128 px images while its alarm rate barely changed, and the check missed it. The check also needs unlabeled runs of the changed policy.
+\item \textbf{The drift check misses changes.} It only sees how often an alarm is raised. Over all signals we recorded, it missed 6 of 14 cells in which a monitor's behavior had changed, mostly signals that caught fewer failures at an unchanged alarm rate. It also needs unlabeled runs of the changed policy.
+\item \textbf{Small samples.} The main analysis has 72 to 87 running episodes per setting. All monitors, ours included, scored lower than in the exploration runs.
 \item \textbf{No published monitor as a baseline yet.} We compare with single signals, one of which is a SAFE-style probe, not with complete published systems.
 \item \textbf{Quantization is simulated,} and caching is our own simple version.
 \item \textbf{Alarms are not acted on.} We measure whether failures are noticed, not whether stopping the robot prevents harm.
 \end{itemize}
 
 \section{Conclusion}
-World action models already produce several hints that they are about to fail. Each hint is weak, but they are weak in different ways. Averaging them gives a monitor that catches more failures at the same false-alarm rate and keeps this advantage when the policy is made cheaper to run. The recipe is short enough to try on any policy that offers more than one signal: put them on one scale, average them, and check for drift whenever the policy changes.
+World action models already produce several hints that they are about to fail. Each hint is weak, their mistakes are nearly unrelated, and the best one changes from test to test. Averaging them gives a monitor that separates failure from success better than any single hint, on starting states it had never seen. The recipe is short enough to try on any policy that offers more than one signal: put them on one scale, average them, and check for drift whenever the policy changes.
 
 \section*{Acknowledgment}
 An AI assistant (Claude, Anthropic) was used to write analysis code, to search and summarize related work, and to draft the text of this paper. The author takes full responsibility for the content.
@@ -329,12 +331,29 @@ Dec 22, 17:15 & Rule ``better than every single signal'' fixed, before any confi
 Dec 22, 17:21 & Comparison at 10\% false alarms and predictions on the mechanism fixed, likewise.\\
 Dec 22, 17:42 & Secondary evaluation on all 200 confirmation episodes fixed, likewise.\\
 Dec 22, 20:00 & Early look at 100 confirmation episodes reserved for the drift check, five settings. The 100 evaluation episodes of the main analysis were not read.\\
-{\color{red}Dec 23} & {\color{red}Confirmation runs complete and analyzed.}\\
+Dec 23, morning & Confirmation runs complete; original, main, and secondary analysis run once, in this order.\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent The evaluation on running episodes was thus added \emph{after} the original registration. The original analysis, which reads finished episodes at their last query, is reported in the repository together with every hypothesis that did not hold. \pending{results of the original analysis}
+\noindent The evaluation on running episodes was thus added \emph{after} the original registration. The secondary analysis includes the 100 episodes of the early look, so it is not a second independent test.
+
+\textbf{The original analysis} reads finished episodes at their last query and compares \method{} with value rise only. Its outcome:
+\begin{itemize}
+\item \textbf{Held:} \method{} has a higher AUROC than value rise ($+0.058$ $[+0.011, +0.115]$); the value and value rise keep their false-alarm rate in all five changed settings; the probe drifts with 128 px and 48 px images; one-step inference silences a sample-disagreement monitor.
+\item \textbf{Did not hold:} \method{}'s own false-alarm rate rose by 13.5 points with 128 px images, and was not shown to stay within 10 points for one step and caching; \method{} caught more failures than value rise in all six settings, but with more than 5 points more false alarms in some; the drift check missed 6 of 14 changed cells; repair helped in 7 of 9 flagged cells, not in all; success with 128 px images was not unchanged ($-11.0$ points).
+\end{itemize}
+
+\textbf{Mechanism predictions.} Of 12 predictions fixed in advance, \nPredHeld{} held in the main analysis: independence of the signals (4 of 4) and imagined change being better at drops and collisions for the efficient methods.
+
+\section{All 200 Starting States}
+\begin{table*}[t]
+\centering\small
+\caption{\textbf{Secondary analysis,} all 200 confirmation starting states per setting.}
+\label{tab:all}
+\input{tab_all}
+\end{table*}
+Table~\ref{tab:all} repeats Table~\ref{tab:main} with twice as many episodes.
 
 \section{Exploration Runs}
 \label{app:explore}

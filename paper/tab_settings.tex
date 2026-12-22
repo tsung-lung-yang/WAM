@@ -3,13 +3,14 @@
 Setting & What we change & \shortstack{less\\compute} & \shortstack{seconds\\per query} & \shortstack{success change,\\exploration} & \shortstack{success change,\\confirmation}\\
 \midrule
 Original (5 steps) & Original policy, 5 denoising steps & -- & 1.91 & 64.3\% & 61.0\%\\
+Original, new noise & nothing but the random sampling noise & no & 1.93 & not run & $-3.0$ {\scriptsize$[-8.0, +2.0]$}\\
 \multicolumn{6}{@{}l}{\textit{Efficient inference methods}}\\
-1 step & 1 denoising step instead of 5 & yes & 1.23 & $-4.0$ & $-5.5$\\
+1 step & 1 denoising step instead of 5 & yes & 1.23 & $-4.0$ & $-5.5$ {\scriptsize$[-10.5, -1.0]$}\\
 3 steps & 3 denoising steps instead of 5 & yes & not measured & $-2.0$ & not run\\
-Caching & 21 of 28 blocks reuse earlier results on 2 of 5 steps & yes & \pending{} & $-3.0$ & \pending{}\\
-5-bit weights & weights rounded to 5 bits (simulated) & no & \pending{} & $-7.0$ & \pending{}\\
+Caching & 21 of 28 blocks reuse earlier results on 2 of 5 steps & yes & 1.67 & $-3.0$ & $-8.0$ {\scriptsize$[-13.0, -3.0]$}\\
+5-bit weights & weights rounded to 5 bits (simulated) & no & 1.94 & $-7.0$ & $-12.0$ {\scriptsize$[-18.5, -6.0]$}\\
 \multicolumn{6}{@{}l}{\textit{Degraded input}}\\
-128 px input & camera images shrunk to 128 px, scaled back up & no & 1.96 & $-1.3$ & $-11.0$\\
-48 px input & camera images shrunk to 48 px, scaled back up & no & 1.95 & $-14.7$ & $-11.5$\\
+128 px input & camera images shrunk to 128 px, scaled back up & no & 1.96 & $-1.3$ & $-11.0$ {\scriptsize$[-16.5, -5.5]$}\\
+48 px input & camera images shrunk to 48 px, scaled back up & no & 1.95 & $-14.7$ & $-11.5$ {\scriptsize$[-18.5, -4.5]$}\\
 \bottomrule
 \end{tabular}

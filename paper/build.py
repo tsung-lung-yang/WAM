@@ -17,7 +17,7 @@ from matplotlib.patches import Patch
 
 P = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
-ap.add_argument("--main", choices=("explore", "conf"), default="explore")
+ap.add_argument("--main", choices=("explore", "conf"), default="conf")
 ap.add_argument("--lang", choices=("en", "zh"), default="en", help="zh: figures and tables of main_zh.tex; needs --font-dir")
 ap.add_argument("--font-dir", default="/tmp/cjk", help="folder with NotoSansTC-Regular.otf and NotoSansTC-Bold.otf")
 A = ap.parse_args()
@@ -101,6 +101,7 @@ def parse(f):
 D = {"explore": parse(P / "data" / "explore.txt")}
 if (P / "data" / "conf.txt").exists():
     D["conf"] = parse(P / "data" / "conf.txt")
+    D["conf200"] = parse(P / "data" / "conf200.txt")
 X = D[A.main]
 T = X["T"]
 R = X["H"][T]
@@ -170,14 +171,14 @@ save(fig, "main")
 
 # 2. operating point with the inherited alarm level
 fig, a = plt.subplots(figsize=(3.4, 2.15))
-off = {"V": (7, -8), "V2": (7, 2), "I": (7, 2), "P": (0, 7), "WG1": (0, 8)}
+off = {"V": (8, -3), "V2": (-7, 3), "I": (8, -3), "P": (0, 8), "WG1": (0, 8)}
 for m in ("V", "V2", "I", "P", "WG1"):
     x, y = 100 * (1 - COV[m]), 100 * DET[m]
     a.plot(x, y, MARK[m], color=COL[m], ms=9 if m == "WG1" else 7, mec="white", mew=.8)
-    a.annotate(NAME[m], (x, y), xytext=off[m], textcoords="offset points", fontsize=7.5, fontweight="bold" if m == "WG1" else "normal", ha="left" if off[m][0] else "center")
+    a.annotate(NAME[m], (x, y), xytext=off[m], textcoords="offset points", fontsize=7.5, fontweight="bold" if m == "WG1" else "normal", ha="left" if off[m][0] > 0 else "right" if off[m][0] < 0 else "center")
 a.axvline(10, color=SUB, lw=.7, ls=(0, (3, 3)))
 a.text(10.4, 3, L("intended\n10%"), fontsize=6.5, color=SUB)
-a.set_xlim(0, 30), a.set_ylim(0, 80)
+a.set_xlim(0, 40), a.set_ylim(0, 80)
 a.set_xlabel(L("false alarms on successful episodes (%)"))
 a.set_ylabel(L("failures caught (%)"))
 a.grid(color=GRID, lw=.6), a.set_axisbelow(True)
@@ -206,7 +207,7 @@ save(fig, "time")
 # 4. mechanism: agreement and division of labour
 g0, ge = X["mech"]["A0"], X["mech"]["efficient"]
 cnt = lambda c: 0 if c == "none" else c.count("+") + 1
-fig, (a, b) = plt.subplots(1, 2, figsize=(7.1, 2.0), gridspec_kw=dict(width_ratios=(1.15, 1), wspace=.72))
+fig, (a, b) = plt.subplots(1, 2, figsize=(7.1, 2.0), gridspec_kw=dict(width_ratios=(1, 1.05), wspace=.22))
 shade = ["#e9e9e9", "#c3dcf6", "#7fb4ec", "#257de0"]
 for i, (lab, k, w) in enumerate((("Failed episodes", 0, 1), ("Successful episodes", 2, 3))):
     left = 0
@@ -224,33 +225,30 @@ for s in ("bottom", "left"):
     a.spines[s].set_visible(False)
 a.legend(handles=[Patch(color=shade[n], label=L(t)) for n, t in enumerate(("no signal", "1 signal", "2 signals", "all 3 signals"))], loc="upper center",
          bbox_to_anchor=(.45, .02), ncol=4, frameon=False, fontsize=6.8, handlelength=1, columnspacing=1, title=L("number of single signals that raise an alarm"), title_fontsize=6.8)
-a.set_title(L("(a) Signals agree on failures, rarely on successes"), loc="left", fontsize=8, fontweight="bold")
+a.set_title(L("(a) Signals agree mostly on failures"), loc="left", fontsize=8, fontweight="bold")
 KIND = {"drop": "Dropped object", "collision": "Hit another object", "grasp_fail": "Failed grasp", "timeout_stall": "Stalled", "placement": "Bad placement"}
 KIND = {k: L(v) for k, v in KIND.items()}
-ks = [k for k in KIND if k in ge["types"] and ge["types"][k][0] >= 10]
-for i, k in enumerate(ks):
-    v = ge["types"][k][1]
-    b.plot([v["I"], v["P"]], [-i, -i], color=GRID, lw=2, zorder=1)
-    for m in ("I", "P"):
-        b.plot(v[m], -i, MARK[m], color=COL[m], ms=7, mec="white", mew=.8, zorder=2)
-        d = 5 if v[m] >= max(v["I"], v["P"]) else -5
-        b.text(v[m] + d, -i, f"{v[m]}%", va="center", ha="left" if d > 0 else "right", fontsize=7)
-b.set_yticks([-i for i in range(len(ks))], [f"{KIND[k]} ({ge['types'][k][0]})" for k in ks])
-b.set_xlim(-6, 106), b.set_ylim(-len(ks) + .4, .6)
-b.set_xticks([0, 50, 100])
-b.set_xlabel(L("failures of this type caught (%)"))
-b.grid(axis="x", color=GRID, lw=.6), b.set_axisbelow(True), b.spines["left"].set_visible(False)
-b.set_title(L("(b) Each signal has its own specialty"), loc="left", fontsize=8, fontweight="bold")
-b.legend(handles=[Line2D([], [], marker=MARK[m], color="none", mfc=COL[m], mec="white", ms=6, label=NAME[m]) for m in ("I", "P")], loc="upper center",
-         bbox_to_anchor=(.4, -.3), ncol=2, frameon=False, fontsize=6.8, handletextpad=.1)
+COMMON = ("A0", "1 step", "caching", "5 bit", "128 px", "48 px")
+SWAP = {m: [float(np.mean([D[k]["H"][D[k]["T"]]["row"][q][m][0] for q in COMMON])) for k in ("explore", A.main)] for m in ("V", "V2", "I", "P", "WG1")}
+for m in ("V", "V2", "I", "P", "WG1"):
+    b.plot([0, 1], SWAP[m], "-", marker=MARK[m], color=COL[m], lw=2.2 if m == "WG1" else 1.6, ms=6, mec="white", mew=.7, zorder=3 if m == "WG1" else 2)
+for side in (0, 1):
+    y = -1
+    for m in sorted(SWAP, key=lambda m: SWAP[m][side]):
+        y = max(SWAP[m][side], y + .021)
+        b.text(-.07 if side == 0 else 1.07, y, f"{NAME[m]} {SWAP[m][0]:.2f}" if side == 0 else f"{SWAP[m][1]:.2f} {NAME[m]}", ha="right" if side == 0 else "left", va="center", fontsize=6.8, fontweight="bold" if m == "WG1" else "normal")
+b.set_xlim(-.95, 1.95), b.set_ylim(.62, .89)
+b.set_xticks([0, 1], [L("exploration"), L("confirmation")]), b.set_yticks([])
+b.spines["left"].set_visible(False)
+b.set_title(L("(b) The best single signal changes (AUROC)"), loc="left", fontsize=8, fontweight="bold", x=-.12)
 save(fig, "why")
 
 # 5. practical lessons, one panel each
-fig, ax = plt.subplots(1, 4, figsize=(7.1, 1.95), gridspec_kw=dict(wspace=.38, width_ratios=(1.25, 1, 1.45, .85)))
-r0 = D["explore"]["H"][D["explore"]["T"]]["row"]["A0"]
+fig, ax = plt.subplots(1, 4, figsize=(7.1, 1.95), gridspec_kw=dict(wspace=.56, width_ratios=(1.1, 1, 1.4, .8)))
+r0 = R["row"]["A0"]
 a = ax[0]
 for i, m in enumerate(("WG1", "V2", "V")):
-    old, new = FACTS["finished_auroc_explore"][m], r0[m][0]
+    old, new = FACTS["finished_auroc_" + A.main][m], r0[m][0]
     a.plot([new, old], [-i, -i], color=GRID, lw=2.4, zorder=1)
     a.plot(old, -i, "o", color="white", mec=INK, mew=1.1, ms=5.5)
     a.plot(new, -i, "o", color=INK, ms=5.5)
@@ -264,19 +262,19 @@ a.legend(handles=[Line2D([], [], marker="o", color="none", mfc=INK, mec=INK, ms=
          loc="upper center", bbox_to_anchor=(.3, -.34), ncol=1, frameon=False, fontsize=6.4, handletextpad=.1, labelspacing=.2)
 a.grid(axis="x", color=GRID, lw=.6), a.spines["left"].set_visible(False)
 a = ax[1]
-q = FACTS["first_image_changed_of_29"]
-for i, (k, t) in enumerate((("reused", "simulator reused"), ("reseeded", "random seed reset"), ("new", "new simulator"))):
-    a.barh(-i - .14, q[k], height=.36, color="#8a8a8a")
-    a.text(0, -i + .1, L(t), va="bottom", fontsize=6.8)
-    a.text(q[k] + .4, -i - .14, str(q[k]), va="center", fontsize=7.2, fontweight="bold")
-a.set_yticks([])
-a.set_xlim(0, 15), a.set_ylim(-2.45, .55), a.set_xticks([0, 5, 10, 15])
-a.set_xlabel(L("first images changed|(out of 29)".replace("|", "\n")))
+fl = FACTS["flips_conf"]
+for i, k in enumerate(("A0 noise 2", "1 step", "caching", "128 px", "5 bit", "48 px")):
+    a.barh(-i, fl[k], height=.62, color=COL["WG1"] if i == 0 else "#c9c9c9")
+    a.text(fl[k] + .8, -i, f"{fl[k]:.0f}%" if fl[k] % 1 == 0 else f"{fl[k]:.1f}%", va="center", fontsize=6.6, fontweight="bold" if i == 0 else "normal")
+a.set_yticks([-i for i in range(6)], [L(t) for t in ("noise only", "1 step ", "caching ", "128 px ", "5 bit ", "48 px ")], fontsize=6.6)
+a.get_yticklabels()[0].set_fontweight("bold")
+a.set_xlim(0, 34), a.set_xticks([0, 10, 20, 30])
+a.set_xlabel(L("outcomes changed (%)"))
 a.spines["left"].set_visible(False)
 a = ax[2]
 xs = [0, 1, 2]
 for m in ("P", "I", "V2"):
-    v = [100 * (1 - R["row"][k][m][1]) for k in ("A0", "128 px", "48 px")]
+    v = FACTS["registered_false_alarms"][m]
     a.plot(xs, v, "-", marker=MARK[m], color=COL[m], lw=1.8, ms=5.5, mec="white", mew=.6)
     a.annotate(NAME[m], (2, v[-1]), xytext=(5, 0), textcoords="offset points", fontsize=6.6, va="center")
 a.set_xticks(xs, [L("full"), "128", "48"], fontsize=6.6)
@@ -297,7 +295,7 @@ a.text(0, (FACTS["latency"]["A0"] + fx) / 2, L("denoise"), ha="center", va="cent
 a.set_xticks([0, 1], [L("5 steps"), L("1 step")], fontsize=6.6)
 a.set_ylim(0, 2.3), a.set_yticks([0, 1, 2]), a.set_xlim(-.45, 1.45)
 a.set_xlabel(L("seconds per query"))
-for x, t in zip(ax, ("(a) Finished episodes|inflate scores", "(b) A reused simulator|changes the test", "(c) The probe drifts|with resolution", "(d) Fewer steps|save 36%")):
+for x, t in zip(ax, ("(a) Finished episodes|inflate scores", "(b) Noise alone changes|1 in 8 outcomes", "(c) The probe drifts|with resolution", "(d) Fewer steps|save 36%")):
     x.set_title(L(t.replace("|", "\n")), loc="left", fontsize=7.2, fontweight="bold")
     x.set_axisbelow(True)
 save(fig, "lessons")
@@ -349,13 +347,30 @@ N["EarlyVsImag"] = ci(H8["diff"][("all", "WG1", "I")]["auroc"])
 for s_, q in (("A0", "Orig"), ("128 px", "Mid"), ("48 px", "Low")):
     N["ProbeFA" + q], N["RiseFA" + q], N["ImagFA" + q], N["GuardFA" + q] = (pct(1 - R["row"][s_][m][1]) for m in ("P", "V2", "I", "WG1"))
 N["GuardAurocOrig"], N["BestAurocOrig"] = f"{R['row']['A0']['WG1'][0]:.3f}", f"{max(R['row']['A0'][m][0] for m in SINGLE):.3f}"
+if "conf200" in D:
+    Y = D["conf200"]["H"][T]
+    ysets = [q for q in SETS if q in Y["row"]]
+    for m, q in (("V", "Value"), ("V2", "Rise"), ("I", "Imag"), ("P", "Probe"), ("WG1", "Guard")):
+        N["AllMat" + q] = pct(np.mean([Y["matched"][z][m] for z in ysets]))
+        N["AllAuroc" + q] = f"{np.mean([Y['row'][z][m][0] for z in ysets]):.3f}"
+    for g_, q in (("all", ""), ("eff", "Eff")):
+        N["AllRiseGain" + q] = ci(Y["diff"][(g_, "WG1", "V2")]["auroc"])
+        N["AllRiseMat" + q] = "{} [{}, {}]".format(*(sg(100 * z, 0) for z in Y["diff"][(g_, "WG1", "V2")]["matched"]))
+        N["RiseGain" + q] = ci(R["diff"][(g_, "WG1", "V2")]["auroc"])
+        N["RiseMat" + q] = "{} [{}, {}]".format(*(sg(100 * z, 0) for z in R["diff"][(g_, "WG1", "V2")]["matched"]))
+    N["AllBest"] = pct(max(np.mean([Y["matched"][z][m] for z in ysets]) for m in SINGLE))
+for m, q in (("V", "Value"), ("V2", "Rise"), ("I", "Imag"), ("P", "Probe"), ("WG1", "Guard")):
+    N["SwapExp" + q], N["SwapConf" + q] = f"{SWAP[m][0]:.2f}", f"{SWAP[m][1]:.2f}"
+N["EarlyRise"] = f"{mean(lambda s: H8['row'][s]['V2'][0]):.3f}"
+N["EarlyVsRise"] = ci(H8["diff"][("all", "WG1", "V2")]["auroc"])
+mid = sorted(X["H"])[1]
+N["MidQ"], N["MidVsRise"] = str(mid), ci(X["H"][mid]["diff"][("all", "WG1", "V2")]["auroc"])
 ov = [X["over"][s] for s in SETS if s in X["over"]]
 N["OverMin"], N["OverMax"] = f"{min(ov)}%", f"{max(ov)}%"
 N["PredHeld"] = str(sum(p[1] == "HOLDS" for g in X["pred"].values() for p in g))
 N["PredAll"] = str(sum(p[1] in ("HOLDS", "fails") for g in X["pred"].values() for p in g))
 tex = lambda s: s.replace("%", r"\%")
-(P / f"numbers{SFX}.tex").write_text("% written by build.py, do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{tex(v)}}}\n" for k, v in N.items())
-                               + ("\\newif\\ifdraftnumbers\\draftnumbers" + ("true" if DRAFT else "false") + "\n"))
+(P / f"numbers{SFX}.tex").write_text("% written by build.py, do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{tex(v)}}}\n" for k, v in N.items()))
 
 # -------------------------------------------------------------------------------------------------------------- tables
 def result_table(o, note):
@@ -380,9 +395,11 @@ def result_table(o, note):
 
 (P / f"tab_main{SFX}.tex").write_text(result_table(X, ""))
 (P / f"tab_explore{SFX}.tex").write_text(result_table(D["explore"], ""))
+if "conf200" in D:
+    (P / f"tab_all{SFX}.tex").write_text(result_table(D["conf200"], ""))
 pend = r"\pending{}"
 fa = FACTS
-rows = [("A0", "Original policy, 5 denoising steps", "--"), ("1 step", "1 denoising step instead of 5", "yes"), ("3 steps", "3 denoising steps instead of 5", "yes"),
+rows = [("A0", "Original policy, 5 denoising steps", "--"), ("A0 noise 2", "nothing but the random sampling noise", "no"), ("1 step", "1 denoising step instead of 5", "yes"), ("3 steps", "3 denoising steps instead of 5", "yes"),
         ("caching", "21 of 28 blocks reuse earlier results on 2 of 5 steps", "yes"), ("5 bit", "weights rounded to 5 bits (simulated)", "no"),
         ("128 px", "camera images shrunk to 128 px, scaled back up", "no"), ("48 px", "camera images shrunk to 48 px, scaled back up", "no")]
 t_ = [r"\begin{tabular}{@{}llcccc@{}}", r"\toprule",
@@ -396,8 +413,8 @@ for k, w, c in rows:
     sc = fa["success_conf"].get(k)
     a0 = fa["success_conf"]["A0"]
     n_ = L("not run")
-    conf_ = n_ if k == "3 steps" else pend if sc is None else f"{100 * sc:.1f}\\%" if k == "A0" else f"${100 * (sc - a0):+.1f}$"
-    expl = "64.3\\%" if k == "A0" else f"${fa['gap_explore'][k]:+.1f}$"
+    conf_ = n_ if k == "3 steps" else pend if sc is None else f"{100 * sc:.1f}\\%" if k == "A0" else (f"${100 * (sc - a0):+.1f}$ " + r"{\scriptsize$[%+.1f, %+.1f]$}" % tuple(fa["ci_conf"][k]))
+    expl = "64.3\\%" if k == "A0" else L("not run") if k == "A0 noise 2" else f"${fa['gap_explore'][k]:+.1f}$"
     t_.append(f"{SHOW[k]} & {L(w)} & {c if c == '--' else L(c)} & " + (L("not measured") if k == "3 steps" else pend if lat is None else f"{lat:.2f}") + f" & {expl} & {conf_}" + r"\\")
 (P / f"tab_settings{SFX}.tex").write_text("\n".join(t_ + [r"\bottomrule", r"\end{tabular}"]))
 b_ = [r"\begin{tabular}{@{}lccc@{}}", r"\toprule", L(r"WAM-Guard minus & AUROC & \shortstack{caught at\\10\% false alarms} & \shortstack{caught at the\\inherited alarm level}") + r"\\", r"\midrule"]

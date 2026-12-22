@@ -500,3 +500,17 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   (5) one correlation is 0.47 (V2 and P, failures), M1 fails on A0. M2 (gain as expected for independent errors) repeats: 0.98, 0.99.
 - Version 2 is worse than version 1 again in every flagged setting (0.826 / 0.794, 0.865 / 0.819, 0.863 / 0.819).
 - Nothing is changed because of this. The sentences of the paper concerned are rewritten from the main analysis only.
+
+## 2026-12-23 07:46 — confirmation set complete; outputs in paper/data (registered.txt, conf.txt, conf200.txt)
+
+- Registered analysis: HM1 holds (+0.058 [+0.011, +0.115]); HM2 fails for 128 px, 1 step and caching; HM3 fails; H1 holds in all
+  ten cells; H2 holds; H3 fails for 128 px (-11.0), holds for 1 step and 48 px; H4 fails (6 of 14 changed cells unflagged);
+  H5 fails (7 of 9 cells closer after repair).
+- Main clean analysis (100 evaluation episodes): C1 holds over all settings (+0.095, +0.070, +0.114, +0.138 against V, V2, I, P,
+  all intervals above 0). C1 for the efficient methods alone fails against V2 (+0.062 [-0.008, +0.141]). C2 fails. C3 fails against
+  V2 (+0.135 [-0.034, +0.242]).
+- Secondary (200 episodes, half of them seen in the early look): C1 holds over all settings and for the efficient methods; C3 holds
+  over all settings, fails for the efficient methods against V2.
+- Mechanism: 5 of 12 predictions hold (M1 and M2 in both groups, M3a for the efficient methods). Not predicted: the best single
+  signal changes from the probe (exploration) to value rise (confirmation).
+- Version 2 is below version 1 in all three flagged settings again.
