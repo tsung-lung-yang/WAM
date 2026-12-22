@@ -16,7 +16,7 @@
 \setlist{nosep,leftmargin=*}
 
 \title{\method{}: Three Weak Signals Make a Stronger\\ Failure Monitor for World Action Models}
-\author{\IEEEauthorblockN{Tsung-Lung Yang}\IEEEauthorblockA{\textcolor{red}{[affiliation]}\\ \textcolor{red}{[e-mail]}}}
+\author{\IEEEauthorblockN{Tsung-Lung Yang}\IEEEauthorblockA{\textcolor{red}{[full name of the national university]}\\ webureetaipei@gmail.com}}
 
 \newsavebox{\overviewbox}
 \makeatletter\apptocmd{\@maketitle}{\begin{center}\usebox{\overviewbox}\end{center}\vspace{-1mm}\noindent\begin{minipage}{\textwidth}\setcounter{figure}{0}\captionof{figure}{\overviewcaption}\end{minipage}\vspace{4mm}\par}{}{\errmessage{title patch failed}}\makeatother
@@ -263,13 +263,14 @@ With one step, about 1.06 of 1.23 seconds per query are spent outside denoising 
 
 \begin{table}[t]
 \centering\scriptsize\setlength{\tabcolsep}{3pt}
-\caption{\textbf{Closest work.} A dash means we found no such test in the paper. WAM: world action model. VLA: vision-language-action policy.}
+\caption{\textbf{Closest work.} A dash means we found no such test in the paper. WAM: world action model. VLA: vision-language-action policy. Other: other generative policies.}
 \label{tab:related}
 \begin{tabular}{@{}llp{.31\columnwidth}p{.27\columnwidth}@{}}
 \toprule
  & Policy & What the monitor reads & Tested after making the policy cheaper\\
 \midrule
 SAFE~\cite{safe} & VLA & internal features & --\\
+FIPER~\cite{fiper} & other & unfamiliar scenes, action uncertainty & --\\
 VLA-FAIL~\cite{vlafail} & VLA & features, action consistency & --\\
 WAtcher~\cite{watcher} & WAM & views, actions, imagined views & --\\
 Ruan et al.~\cite{compatible} & WAM & imagined vs.\ real outcome & --\\
@@ -280,7 +281,7 @@ Bysani~\cite{bysani} & VLA & internal features & low precision (replayed)\\
 \end{tabular}
 \end{table}
 
-\textbf{Failure monitors for robot policies.} Many monitors read a policy's internal features~\cite{safe,safecast} or check whether its action plans are consistent~\cite{sentinel,fiper}. Combining monitors is not new in itself: Sentinel pairs detectors for two kinds of failure~\cite{sentinel}, and VLA-FAIL adds a feature-distance score to an action-consistency score~\cite{vlafail}. We combine signals that only a world action model offers.
+\textbf{Failure monitors for robot policies.} Many monitors read a policy's internal features~\cite{safe,safecast} or check whether its action plans are consistent~\cite{sentinel,vlafail}. Combining monitors is not new in itself: Sentinel pairs detectors for two kinds of failure~\cite{sentinel}, FIPER raises an alarm when the scene looks unfamiliar \emph{and} the planned actions are uncertain~\cite{fiper}, and VLA-FAIL combines a feature-distance score with an action-consistency score~\cite{vlafail}. We combine signals that only a world action model offers.
 
 \textbf{Self-assessment in world models.} FARM and Foresight train failure detectors on world-model features~\cite{farm,foresight}. WAtcher checks each candidate action by imagining its outcome and scoring it with a trained safety head~\cite{watcher}. Li et al.\ train a token that predicts success from a WAM's features~\cite{jil}. Ruan et al.\ show that agreement between imagined and real observations separates success from failure in Cosmos Policy, and that imagined scenes with little motion can look deceptively consistent~\cite{compatible}. This fits our finding that \emph{little imagined change} is itself a warning.
 
@@ -305,7 +306,7 @@ To our knowledge, no earlier work combines a world action model's value, imagina
 World action models already produce several hints that they are about to fail. Each hint is weak, but they are weak in different ways. Averaging them gives a monitor that catches more failures at the same false-alarm rate and keeps this advantage when the policy is made cheaper to run. The recipe is short enough to try on any policy that offers more than one signal: put them on one scale, average them, and check for drift whenever the policy changes.
 
 \section*{Acknowledgment}
-{\color{red}[Author to confirm wording]} An AI assistant (Claude, Anthropic) was used to write analysis code and to draft text. The author checked the results, the citations, and the text, and is responsible for the content.
+An AI assistant (Claude, Anthropic) was used to write analysis code, to search and summarize related work, and to draft the text of this paper. The author takes full responsibility for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

@@ -1,6 +1,7 @@
 # Citation check (2026-12-22)
 
-The author must open every link and confirm it before submission.
+All 24 entries were looked up by the AI assistant, mostly at abstract level. This does not replace the author's own check:
+the author opens every link and confirms it before submission.
 
 | Key | Link | Status |
 |---|---|---|
@@ -23,8 +24,8 @@ The author must open every link and confirm it before submission.
 | safecast | arxiv.org/abs/2608.04246 | abstract read |
 | safe | arxiv.org/abs/2506.09937 | title, authors, claim read |
 | sentinel | arxiv.org/abs/2410.04640 | title, authors, two detectors read |
-| fiper | arxiv.org/abs/2510.09459 | NOT opened today; entry from another reference list |
+| fiper | arxiv.org/abs/2510.09459 | title, authors, method read; combines two scores (draft text corrected because of this) |
 | duan | arxiv.org/abs/2606.15980 | title, author, claim read |
 | care | arxiv.org/abs/2610.08917 | title, authors, claim read |
-| conformal | arxiv.org/abs/2107.07511 | NOT opened today; standard reference |
-| libero | arxiv.org/abs/2306.03310 | NOT opened today; standard reference |
+| conformal | arxiv.org/abs/2107.07511 | title, authors, claim read |
+| libero | arxiv.org/abs/2306.03310 | title, authors, claim read; venue not on the arXiv page |
