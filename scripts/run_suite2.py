@@ -7,7 +7,7 @@ Stage 1  calibrate the camera shift so that A0 succeeds in 50-75% of 60 calibrat
          Start at the LIBERO-10 value, then bisect between the largest shift that was too easy and the smallest that was
          too hard (x1.5 / x0.67 while only one side is known), within [0.03, 0.45] m, at most 6 shifts.
          If none lands in the band: the one closest to 0.625 is used if its success is within 0.35-0.85, otherwise stop.
-Stage 2  300 episodes per setting on prereg/suite2_manifest.csv, two samples per query: A0, 128 px, 1 step, 48 px.
+Stage 2  300 episodes per setting on prereg/suite2_manifest.csv, two samples per query: A0, 1 step, caching, 128 px, 48 px.
 
     python scripts/run_suite2.py            # run / resume
     python scripts/run_suite2.py --status
@@ -43,8 +43,9 @@ DECISIONS = (RUNS if args.fake else REPO / "logs") / f"suite2_decisions{'_fake' 
 STATE = RUNS / f"{TAG}_state.json"
 BAND, TARGET, WIDE, LIMITS, MAX_TRIES, SANITY = (0.50, 0.75), 0.625, (0.35, 0.85), (0.03, 0.45), 6, 0.80
 MAIN = [("A0", "A0", [], "baseline"),
-        ("A5_res128", "A5", ["--image-res", "128"], "camera images reduced to 128 px per side"),
         ("A1_1step", "A1", ["--steps", "1"], "1 denoising step"),
+        ("A7_c21s24", "A7", ["--cache-blocks", "21", "--cache-steps", "2,4"], "21 of 28 blocks reuse their previous-step output on denoising steps 2 and 4"),
+        ("A5_res128", "A5", ["--image-res", "128"], "camera images reduced to 128 px per side"),
         ("A5_res48", "A5", ["--image-res", "48"], "camera images reduced to 48 px per side")]
 
 

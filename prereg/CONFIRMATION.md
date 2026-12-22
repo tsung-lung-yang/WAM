@@ -109,3 +109,15 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
   S3 in all three accelerated settings detection >= that of M-V2 and coverage at most 0.05 lower.
   Support for version 2 = S1 and S2. Version 1 is reported next to it whatever the outcome.
 - Success on this suite is descriptive. H1, H2, H4 as registered on 12/21.
+
+## Second suite: caching added (2026-12-22 14:05, before any second-suite episode)
+- Settings are now A0, 1 step, caching (21 of 28 blocks reuse their previous-step output on denoising steps 2 and 4),
+  128 px, 48 px, 300 episodes each, run in this order. Reason: of the settings planned so far only 1 step reduces compute.
+- H1 and H4 include caching (H4: 24 cells). S1 is the mean over all five settings. S2 and S3 keep the three settings they
+  were registered for; caching gets the same two checks as separate verdicts.
+
+## Naming (2026-12-22 14:05)
+- Efficient inference methods: fewer denoising steps, block caching (compute reduced; measured latency reported), and
+  weight quantization (SIMULATED: rounding error only, neither memory nor latency reduced here).
+- Input degradation: 128 px and 48 px. Images are shrunk and scaled back to their original size, so the number of visual
+  tokens and the latency are unchanged. These settings are not acceleration and are not called that in the paper.

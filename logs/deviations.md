@@ -397,3 +397,16 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - The probe's threshold is calibrated on the same A0 fit episodes the probe is trained on, so its scores there are
   optimistic. Likely reason why its A0 coverage is about 0.85 and not 0.90 in both sets (0.846 exploration, 0.861
   confirmation). Affects the base level for every setting, not the comparison between settings. Not changed.
+
+## 2026-12-22 14:05 — latency table; reduced resolution is not an efficiency method; caching added to the second suite
+
+- Median seconds per query on the confirmation runs (main sample only): A0 1.91, 1 step 1.23 (-36%), 128 px 1.96,
+  48 px 1.95. A straight line through 5 and 1 steps gives about 0.17 s per step and 1.06 s independent of steps.
+- Earlier text in this repository calls every setting an 'acceleration'. That was wrong for reduced resolution (scaled
+  back up, same token count) and for 5 bit (simulated). Names fixed in prereg/CONFIRMATION.md. No data, threshold or
+  hypothesis changes. Consequence for the reading: the probe's threshold shift is evidence about input changes, not
+  about efficient inference.
+- 48 px on the confirmation set: 0.495 against 0.610 (-11.5; exploration -14.7). At 140 episodes the gap was -17.1; the
+  interim value overstated it. Success shows no dose-response between 128 and 48 px on this set (-11.0, -11.5).
+- Second suite: caching added, efficient methods run first. The queue process reads scripts/run_suite2.py only when it
+  starts it, so pulling this commit before the confirmation runs end is enough.

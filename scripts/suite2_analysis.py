@@ -1,5 +1,5 @@
 """Registered analysis of the second suite (LIBERO-Goal). Rules: prereg/CONFIRMATION.md, 'Second suite' and its 12/22 addition.
-CPU only. Refuses to run unless all four settings have 300 episodes AND version 2 of the monitor is frozen and committed
+CPU only. Refuses to run unless all five settings have 300 episodes AND version 2 of the monitor is frozen and committed
 (prereg/monitor_v2.json); --no-v2 is for the case that no version 2 is put forward (needs prereg/no_monitor_v2.md).
 
 Everything is fitted on this suite's own A0 fit split (100 episodes). Accelerated fit-split episodes serve the label-free
@@ -30,9 +30,10 @@ from wamaudit.monitors import motion_chunks, score_rows  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 TAG = "goal_fake" if A.fake else "goal"
-ACC = ["A5_res128", "A1_1step", "A5_res48"]
+ACC = ["A1_1step", "A7_c21s24", "A5_res128", "A5_res48"]
+REG3 = ["A1_1step", "A5_res128", "A5_res48"]  # the settings S2 and S3 were registered for; caching gets its own verdicts
 SETS = ["A0"] + ACC
-LABEL = {"A0": "A0", "A5_res128": "128 px", "A1_1step": "1 step", "A5_res48": "48 px"}
+LABEL = {"A0": "A0", "A7_c21s24": "caching", "A5_res128": "128 px", "A1_1step": "1 step", "A5_res48": "48 px"}
 SIG = ["M-V", "M-V2", "M-I", "M-P", "M-A", "M-R"]
 CFG, rng = RM.CFG, np.random.default_rng(0)
 
@@ -48,7 +49,7 @@ man = {r["rollout_id"]: r["split"] for r in csv.DictReader(open(REPO / "prereg" 
 data = {n: load(n) for n in SETS}
 print("episodes: " + ", ".join(f"{LABEL[n]} {len(data[n])}/{len(man)}" for n in SETS))
 if any(len(data[n]) < len(man) for n in SETS):
-    sys.exit("not all four settings are complete: this analysis runs once, at the end.")
+    sys.exit("not all five settings are complete: this analysis runs once, at the end.")
 if not A.fake:
     f = "prereg/no_monitor_v2.md" if A.no_v2 else "prereg/monitor_v2.json"
     log = subprocess.run(["git", "log", "-1", "--format=%h %cI", "--", f], cwd=REPO, capture_output=True, text=True).stdout.strip()
@@ -159,18 +160,20 @@ for m in vers:
     lo, hi = boot(gain)
     print(f"   {m} S1 mean AUROC gain over M-V2: {gain(np.arange(len(E))):+.3f} [{lo:+.3f}, {hi:+.3f}]")
     V[f"{m} S1 AUROC above the value readout"] = lo > 0
-    inside, more = [], []
+    inside, more = {}, {}
     a, ta, _ = S[(m, "A0")]
     for n in ACC:
         b, tb, _ = S[(m, n)]
         df = lambda k: cd(b[k], K[n][k], tb)[0] - cd(a[k], K["A0"][k], ta)[0]
         lo, hi = boot(df)
         print(f"   {m} S2 {LABEL[n]:<7} coverage difference to A0 {df(np.arange(len(E))):+.3f} [{lo:+.3f}, {hi:+.3f}]")
-        inside.append(lo >= -0.10 and hi <= 0.10)
+        inside[n] = lo >= -0.10 and hi <= 0.10
         (cv, dv), (cm, dm) = cd(v2x[n], K[n], tau["M-V2"]), cd(b, K[n], tb)
-        more.append(dm >= dv and cm >= cv - 0.05)
-    V[f"{m} S2 threshold transfers in all three settings"] = all(inside)
-    V[f"{m} S3 detects at least as much as M-V2, coverage at most 0.05 lower, all three"] = all(more)
+        more[n] = dm >= dv and cm >= cv - 0.05
+    V[f"{m} S2 threshold transfers in 1 step, 128 px and 48 px"] = all(inside[n] for n in REG3)
+    V[f"{m} S3 detects at least as much as M-V2, coverage at most 0.05 lower, 1 step, 128 px and 48 px"] = all(more[n] for n in REG3)
+    V[f"{m} caching: threshold transfers (S2 band)"] = inside["A7_c21s24"]
+    V[f"{m} caching: detects at least as much as M-V2, coverage at most 0.05 lower"] = more["A7_c21s24"]
 
 print("\nBaselines: AUROC per setting (single signals unrepaired)")
 print(f"   {'':<6}" + "".join(f"{LABEL[n]:>9}" for n in SETS) + f"{'mean':>9}")
