@@ -147,3 +147,11 @@ shift' and the example is 48 px only (success changed). Exploration numbers are 
   M3 at 10% false alarms, I detects more drops and collisions than P (a), P more failed grasps, stalls and placements than I (b).
   M4 leaving out I, and leaving out P, lowers the AUROC of the sum. No prediction for V2.
   Judged separately for A0 and for the efficient methods; intervals resample whole episodes.
+
+## Clean comparison: secondary evaluation on all 200 confirmation episodes (added 2026-12-22 17:42)
+- Reason: the evaluation half has 100 episodes per setting, about 70 still running at query 16, half of the exploration
+  runs. With the exploration effect sizes C1 would hold only about half of the time. Written before any clean number of
+  the confirmation set exists.
+- `--set conf` (evaluation half) stays the main result. `--set conf --all200` evaluates the same rules on all 200 episodes.
+  Nothing is fitted on them; the label-free check and realignment use the first 10 episodes per task, never their outcomes,
+  but those episodes are then also evaluated. Both results are reported, whichever way they come out.

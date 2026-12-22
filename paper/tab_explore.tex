@@ -1,0 +1,17 @@
+\begin{tabular}{@{}l@{\hspace{6pt}}r@{\hspace{8pt}}ccccc@{\hspace{10pt}}ccccc@{}}
+\toprule
+& & \multicolumn{5}{c}{\textbf{AUROC}} & \multicolumn{5}{c@{}}{\textbf{Failures caught at 10\% false alarms (\%)}}\\
+\cmidrule(r{10pt}){3-7}\cmidrule{8-12}
+Setting & succ./fail. & Value & Rise & Imag. & Probe & \textbf{Guard} & Value & Rise & Imag. & Probe & \textbf{Guard}\\
+\midrule
+Original (5 steps) & 74/70 & 0.756 & 0.784 & 0.811 & 0.762 & \textbf{0.915} & 34 & 40 & 56 & 53 & \textbf{76}\\
+1 step & 65/79 & 0.721 & 0.740 & 0.768 & 0.732 & \textbf{0.859} & 33 & 38 & 52 & 41 & \textbf{70}\\
+3 steps & 67/75 & 0.681 & 0.702 & 0.791 & 0.758 & \textbf{0.858} & 29 & 35 & 57 & 48 & \textbf{68}\\
+Caching & 76/75 & 0.669 & 0.703 & 0.752 & 0.762 & \textbf{0.838} & 29 & 36 & 44 & \textbf{60} & \textbf{60}\\
+5-bit weights & 71/88 & 0.692 & 0.722 & 0.707 & 0.784 & \textbf{0.835} & 35 & 41 & 43 & 53 & \textbf{69}\\
+128 px input & 65/76 & 0.731 & 0.755 & 0.717 & 0.782 & \textbf{0.852} & 36 & 39 & 45 & 49 & \textbf{71}\\
+48 px input & 63/100 & 0.707 & 0.741 & 0.782 & 0.803 & \textbf{0.875} & 35 & 44 & 58 & 50 & \textbf{68}\\
+\midrule
+\textit{Average} & & 0.708 & 0.735 & 0.761 & 0.769 & \textbf{0.862} & 33 & 39 & 51 & 51 & \textbf{69}\\
+\bottomrule
+\end{tabular}

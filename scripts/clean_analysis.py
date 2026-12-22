@@ -22,6 +22,7 @@ Added 2026-12-22 17:21, after the exploration output of this script and before -
 
     python scripts/clean_analysis.py --set explore    # exploration runs (tag cam)
     python scripts/clean_analysis.py --set conf       # after scripts/confirm_analysis.py; refuses while runs are incomplete
+    python scripts/clean_analysis.py --set conf --all200    # secondary, added 2026-12-22 17:42, before any clean number of this set
     python scripts/clean_analysis.py --set goal       # after scripts/suite2_analysis.py; also needs the committed version 2
 """
 import argparse
@@ -38,6 +39,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--set", choices=("explore", "conf", "goal"), required=True)
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--boot", type=int, default=2000)
+ap.add_argument("--all200", action="store_true", help="--set conf only: evaluate on all 200 episodes")
 A = ap.parse_args()
 sys.argv = [sys.argv[0]] + (["--fake"] if A.fake else [])
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -100,6 +102,8 @@ if A.set == "conf":
     for m in man:
         seen[m["task_id"]] = seen.get(m["task_id"], 0) + 1
         (U if seen[m["task_id"]] <= half else E).append(m["rollout_id"])
+    if A.all200:
+        E = U + E
 else:
     U, E = ([m["rollout_id"] for m in man if m["split"] == s] for s in ("fit", "eval"))
 raw = {n: load(tag, n) for n in SETS}
@@ -127,6 +131,8 @@ E = np.array(E)
 print({"explore": "EXPLORATION RUNS: the signals were chosen here, so these numbers are optimistic.",
        "conf": "CONFIRMATION RUNS, clean comparison (added 12/22, not part of the 12/21 registration).",
        "goal": "SECOND SUITE, clean comparison (rules fixed 12/22, before any episode of it)."}[A.set])
+if A.all200:
+    print("SECONDARY: evaluated on all 200 episodes; the label-free steps still use only the first 10 per task, without outcomes.")
 print(f"T = {T}; fit episodes {len(FIT)}, label-free episodes {len(U)}, evaluation episodes {len(E)}")
 
 
