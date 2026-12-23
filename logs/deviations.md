@@ -514,3 +514,8 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Mechanism: 5 of 12 predictions hold (M1 and M2 in both groups, M3a for the efficient methods). Not predicted: the best single
   signal changes from the probe (exploration) to value rise (confirmation).
 - Version 2 is below version 1 in all three flagged settings again.
+
+## 2026-12-23 16:40 — comparison with published detectors added; paper on arXiv submitted 07:54
+
+- Rules in prereg/BASELINES.md, code in scripts/baselines.py. Run on synthetic data only so far. Second suite at this time: shift 0.247 m chosen
+  automatically, A0 complete (success 0.683), 1 step running; no monitor number of it computed.
