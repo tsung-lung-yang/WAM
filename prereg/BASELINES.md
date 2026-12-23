@@ -30,3 +30,11 @@ per query; two are stored, so the published method is NOT reproduced and no clai
   detector are never changed because of its score.
 - 'Better than published detectors' is written only if B1 holds on the second suite over all settings. A detector that is not beaten is named.
 - All are our re-implementations on stored data and are called that.
+
+## Correction after the exploration output (2026-12-24 07:00)
+- Error: the alarm levels of SAFE and Mahalanobis were set on the scores of their own training episodes. The papers calibrate on episodes not
+  used for training. In-sample scores of successes are too low, so nearly every episode raised an alarm (coverage 0.25 for SAFE-MLP, 0.00 for
+  Mahalanobis). Now: 5-fold held-out scores of the same fit episodes. FIPER-like is left as it was (secondary).
+- Only the two tables 'at the inherited alarm level' change. B1 and B2 do not use these levels; detectors, their settings and scores are unchanged.
+- Our own probe has the same flaw in scripts/clean_analysis.py. It is shown here with a held-out level, next to the others.
+

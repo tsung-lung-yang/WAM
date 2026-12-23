@@ -519,3 +519,12 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 
 - Rules in prereg/BASELINES.md, code in scripts/baselines.py. Run on synthetic data only so far. Second suite at this time: shift 0.247 m chosen
   automatically, A0 complete (success 0.683), 1 step running; no monitor number of it computed.
+
+## 2026-12-24 07:00 — published detectors on the exploration runs; probe alarm level in arXiv version 1
+
+- Exploration (WAM-Guard designed here, optimistic): mean AUROC WAM-Guard 0.862, SAFE-MLP 0.726, SAFE-LSTM 0.766, Mahalanobis 0.682, Future match
+  0.616; differences +0.136 [+0.071, +0.206], +0.096 [+0.038, +0.155], +0.180 [+0.109, +0.250], +0.245 [+0.171, +0.322]. B1 and B2 hold there. Not a test.
+- Correction of the alarm levels: prereg/BASELINES.md.
+- The same flaw concerns arXiv version 1: the single probe's alarm level was set on its own training episodes, which makes its false alarms
+  too high (32% in Fig. 3 and in 'Results at a glance'). AUROC and the comparison at 10% false alarms are not affected. Version 2 must use the
+  held-out level or drop the row. (Noted for coverage on 12/22, not carried into the paper: my omission.)

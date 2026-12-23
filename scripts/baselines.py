@@ -46,7 +46,7 @@ ap.add_argument("--epochs", type=int, default=1000)
 A = ap.parse_args()
 torch.set_num_threads(min(6, os.cpu_count() or 1))
 PRIMARY, SECONDARY = ("safe_mlp", "safe_lstm", "maha", "future"), ("fiper_like",)
-NAME = dict(v1="WAM-Guard", safe_mlp="SAFE-MLP", safe_lstm="SAFE-LSTM", maha="Mahalanobis", future="Future match", fiper_like="FIPER-like")
+NAME = dict(v1="WAM-Guard", safe_mlp="SAFE-MLP", safe_lstm="SAFE-LSTM", maha="Mahalanobis", future="Future match", fiper_like="FIPER-like", **{"M-P": "(our probe)"})
 
 if not A.fake:
     git = lambda *a: subprocess.run(["git", *a], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
@@ -153,6 +153,9 @@ def read(m, qs):
         return m(pad(qs, T)[0]).max(1).values.numpy().astype(float)
 
 
+HELD = {}
+
+
 def safe(cls, tag):
     """learning rate and weight penalty by 5-fold cross-validation inside the A0 fit episodes; then trained on all of them"""
     key = f"{tag}-{T}-{A.epochs}-{hashlib.md5(np.concatenate([q['f'].mean(0) for q in fit]).round(4).tobytes() + ok.tobytes()).hexdigest()[:12]}"
@@ -173,12 +176,14 @@ def safe(cls, tag):
     cache.write_text(json.dumps({**known, key: best}))
     print(f"{tag}: cross-validated AUROC {best[0]:.3f} at learning rate {best[1]:g}, penalty {best[2]:g}", flush=True)
     ms = [train(cls, fit, best[1], best[2], seed=s) for s in range(3)]  # mean of three seeds
+    print(f"{tag}: trained", file=sys.stderr, flush=True)
+    HELD[tag] = lambda qs: (lambda m: lambda te: read(m, te))(train(cls, qs, best[1], best[2]))
     return lambda qs: np.mean([read(m, qs) for m in ms], 0) if qs else np.zeros(0)
 
 
-def maha():
+def maha(src):
     """mean and covariance of successful A0 queries; shrinkage (Ledoit-Wolf) because there are fewer queries than dimensions"""
-    X = np.concatenate([norm(q["f"]) for q in fit if q["ok"]]).astype(float)
+    X = np.concatenate([norm(q["f"]) for q in src if q["ok"]]).astype(float)
     X, m = X - X.mean(0), X.mean(0)
     n, d = X.shape
     U, s, Vt = np.linalg.svd(X, full_matrices=False)
@@ -225,7 +230,8 @@ def rnd():
     return f
 
 
-det = {"safe_mlp": safe(Mlp, "SAFE-MLP"), "safe_lstm": safe(Lstm, "SAFE-LSTM"), "maha": maha(), "future": future}
+det = {"safe_mlp": safe(Mlp, "SAFE-MLP"), "safe_lstm": safe(Lstm, "SAFE-LSTM"), "maha": maha(fit), "future": future}
+print("training the secondary detector, a few minutes without output", file=sys.stderr, flush=True)
 r_, spread = rnd(), lambda qs: np.array([q["spread"][:T].sum() for q in qs])
 on_fit = [q for q in fit if q["n"] >= T]
 good = [q for q in on_fit if q["ok"]]
@@ -240,16 +246,37 @@ for n in SETS:
     for b in B_:
         s[b] = np.full(len(E), np.nan)
         s[b][s["on"]] = det[b](qs)
-tau = {b: M.conformal_threshold(det[b](good), 0.90) for b in B_}  # for the learned ones: scores on their own training episodes
+
+
+def held_out(make):
+    """scores of the successful fit episodes from detectors that were not trained on them (5 folds)"""
+    fold, out = np.random.default_rng(1).permutation(len(fit)) % 5, []
+    for f in range(5):
+        te = [q for q, g in zip(fit, fold) if g == f and q["ok"] and q["n"] >= T]
+        if te:
+            out.append(make([q for q, g in zip(fit, fold) if g != f])(te))
+    return np.concatenate(out)
+
+
+def probe(src):
+    src = [q for q in src if q["n"] >= T]
+    p = G["Probe"](G["CFG"].get("probe_pcs", 16)).fit(np.stack([q["f"][:T].mean(0) for q in src]), [not q["ok"] for q in src])
+    return lambda qs: p.score(np.stack([q["f"][:T].mean(0) for q in qs]))
+
+
+tau = {"safe_mlp": M.conformal_threshold(held_out(HELD["SAFE-MLP"]), 0.90), "safe_lstm": M.conformal_threshold(held_out(HELD["SAFE-LSTM"]), 0.90),
+       "maha": M.conformal_threshold(held_out(maha), 0.90), "M-P": M.conformal_threshold(held_out(probe), 0.90),
+       "future": M.conformal_threshold(future(good), 0.90), "fiper_like": M.conformal_threshold(det["fiper_like"](good), 0.90)}
 for n in SETS:
     R["TH"][n].update(tau)
 print(f"scored {len(SETS)} settings", file=sys.stderr, flush=True)
 
 # ------------------------------------------------------------------------------------------------------------------- report
 stat, ALL = G["stat"], np.arange(len(E))
-SHOW = ("v1", *B_)
+SHOW = ("v1", *B_, "M-P")
 print({"explore": "EXPLORATION RUNS: WAM-Guard was designed here, so its numbers are optimistic.", "conf": "CONFIRMATION RUNS",
        "goal": "SECOND SUITE"}[A.set] + (" (secondary: all 200 episodes)" if A.all200 else ""))
+print("alarm levels of the trained detectors and of our probe come from episodes they were not trained on (5 folds)")
 print(f"T = {T}; {len(fit)} labelled A0 fit episodes ({ok.sum()} successes); {len(E)} evaluation episodes, only those still running\n")
 P = {(n, m): stat(R, n, m, ALL) for n in SETS for m in SHOW}
 for j, t in ((0, "AUROC"), (3, "failures caught at 10% false alarms"), (1, "failures caught at the inherited alarm level"), (2, "coverage at the inherited alarm level (intended 0.90)")):
