@@ -1,0 +1,83 @@
+SAFE input: 256 of 2048 directions keep 99.0% of the feature variance
+   SAFE-MLP learning rate 0.0001, penalty 0.001: 0.575
+   SAFE-MLP learning rate 0.0001, penalty 0.01: 0.557
+   SAFE-MLP learning rate 0.0001, penalty 0.1: 0.561
+   SAFE-MLP learning rate 0.0003, penalty 0.001: 0.602
+   SAFE-MLP learning rate 0.0003, penalty 0.01: 0.560
+   SAFE-MLP learning rate 0.0003, penalty 0.1: 0.569
+   SAFE-MLP learning rate 0.001, penalty 0.001: 0.608
+   SAFE-MLP learning rate 0.001, penalty 0.01: 0.609
+   SAFE-MLP learning rate 0.001, penalty 0.1: 0.508
+SAFE-MLP: cross-validated AUROC 0.609 at learning rate 0.001, penalty 0.01
+SAFE-MLP: trained
+   SAFE-LSTM learning rate 0.0001, penalty 0.001: 0.486
+   SAFE-LSTM learning rate 0.0001, penalty 0.01: 0.484
+   SAFE-LSTM learning rate 0.0001, penalty 0.1: 0.605
+   SAFE-LSTM learning rate 0.0003, penalty 0.001: 0.471
+   SAFE-LSTM learning rate 0.0003, penalty 0.01: 0.509
+   SAFE-LSTM learning rate 0.0003, penalty 0.1: 0.612
+   SAFE-LSTM learning rate 0.001, penalty 0.001: 0.481
+   SAFE-LSTM learning rate 0.001, penalty 0.01: 0.512
+   SAFE-LSTM learning rate 0.001, penalty 0.1: 0.617
+SAFE-LSTM: cross-validated AUROC 0.617 at learning rate 0.001, penalty 0.1
+SAFE-LSTM: trained
+training the secondary detector, a few minutes without output
+scored 5 settings
+SECOND SUITE
+alarm levels of the trained detectors and of our probe come from episodes they were not trained on (5 folds)
+T = 6; 100 labelled A0 fit episodes (66 successes); 200 evaluation episodes, only those still running
+
+AUROC
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like  (our probe)
+   A0                 0.874        0.857        0.840        0.653        0.562        0.579        0.872
+   1 step             0.861        0.833        0.839        0.589        0.561        0.641        0.843
+   caching            0.834        0.808        0.784        0.635        0.534        0.564        0.842
+   128 px             0.819        0.781        0.810        0.637        0.532        0.569        0.827
+   48 px              0.810        0.827        0.780        0.427        0.438        0.547        0.808
+   mean               0.839        0.821        0.810        0.588        0.525        0.580        0.838
+
+failures caught at 10% false alarms
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like  (our probe)
+   A0                 0.574        0.557        0.459        0.295        0.213        0.213        0.656
+   1 step             0.483        0.569        0.379        0.293        0.190        0.310        0.586
+   caching            0.333        0.507        0.420        0.232        0.145        0.174        0.580
+   128 px             0.486        0.486        0.457        0.243        0.114        0.214        0.443
+   48 px              0.539        0.551        0.315        0.112        0.101        0.135        0.607
+   mean               0.483        0.534        0.406        0.235        0.153        0.209        0.574
+
+failures caught at the inherited alarm level
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like  (our probe)
+   A0                 0.197        0.131        0.066        0.082        0.131        0.311        0.033
+   1 step             0.172        0.103        0.121        1.000        0.138        0.000        0.034
+   caching            0.188        0.159        0.116        1.000        0.058        0.232        0.072
+   128 px             0.214        0.086        0.186        0.414        0.143        0.271        0.171
+   48 px              0.292        0.056        0.169        1.000        0.315        0.337        0.270
+   mean               0.213        0.107        0.131        0.699        0.157        0.230        0.116
+
+coverage at the inherited alarm level (intended 0.90)
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like  (our probe)
+   A0                 0.963        0.991        0.991        0.963        0.926        0.741        0.991
+   1 step             0.965        0.983        0.974        0.000        0.939        1.000        1.000
+   caching            0.952        0.981        0.981        0.010        0.933        0.837        0.990
+   128 px             0.971        0.990        0.952        0.790        0.857        0.771        0.962
+   48 px              0.989        1.000        0.966        0.000        0.678        0.632        0.954
+   mean               0.968        0.989        0.973        0.353        0.867        0.796        0.979
+
+mean over all settings: WAM-Guard minus each detector [95% CI]
+   SAFE-MLP      AUROC +0.018 [-0.026, +0.064]   at 10% false alarms -0.051 [-0.212, +0.117]
+   SAFE-LSTM     AUROC +0.029 [-0.018, +0.075]   at 10% false alarms +0.077 [-0.114, +0.249]
+   Mahalanobis   AUROC +0.251 [+0.179, +0.329]   at 10% false alarms +0.248 [+0.076, +0.435]
+   Future match  AUROC +0.314 [+0.221, +0.404]   at 10% false alarms +0.330 [+0.145, +0.517]
+   FIPER-like    AUROC +0.259 [+0.187, +0.330]   at 10% false alarms +0.274 [+0.107, +0.452]   (secondary: not the published method)
+mean over efficient methods: WAM-Guard minus each detector [95% CI]
+   SAFE-MLP      AUROC +0.027 [-0.027, +0.082]   at 10% false alarms -0.130 [-0.304, +0.140]
+   SAFE-LSTM     AUROC +0.036 [-0.024, +0.097]   at 10% false alarms +0.008 [-0.216, +0.270]
+   Mahalanobis   AUROC +0.235 [+0.147, +0.326]   at 10% false alarms +0.146 [-0.055, +0.447]
+   Future match  AUROC +0.299 [+0.190, +0.404]   at 10% false alarms +0.241 [+0.034, +0.539]
+   FIPER-like    AUROC +0.245 [+0.159, +0.327]   at 10% false alarms +0.166 [-0.021, +0.448]   (secondary: not the published method)
+
+Rules B1 and B2
+   fails  B1 AUROC above every primary detector, all settings
+   fails  B2 failures caught at 10% false alarms above every primary detector, all settings
+   fails  B1 AUROC above every primary detector, efficient methods
+   fails  B2 failures caught at 10% false alarms above every primary detector, efficient methods

@@ -562,3 +562,14 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   between LIBERO-Long and LIBERO-Goal; that WAM-Guard is the reliable choice across tasks is so far an observation made after the results.
 - scripts/run_suite2.py, clean_analysis.py and baselines.py accept the new suites; baselines.py also saves its bootstrap draws. The printed output for the
   existing sets is identical before and after (checked on synthetic data). The published-detector run on LIBERO-Goal started at 14:10 with the version of Step 87.
+
+## 2026-12-24 14:47 — published detectors on LIBERO-Goal; rules for the two new suites fixed
+
+- Output: paper/data/baselines_goal.txt. Mean AUROC: WAM-Guard 0.839, our probe 0.838, SAFE-MLP 0.821, SAFE-LSTM 0.810, Mahalanobis 0.588, Future match 0.525.
+  Differences: +0.018 [-0.026, +0.064], +0.029 [-0.018, +0.075], +0.251 [+0.179, +0.329], +0.314 [+0.221, +0.404].
+- B1 FAILS because of SAFE-MLP and SAFE-LSTM; B2 fails (SAFE-MLP catches more at 10% false alarms, 0.534 against 0.483, difference -0.051 [-0.212, +0.117]).
+  By the rule 'better than published detectors' is not claimed; both SAFE versions are named. Mahalanobis and Future match are clearly beaten on AUROC.
+- Alarm levels: with a held-out level the probe catches 0.116 of failures at coverage 0.979 (in-sample level in goal.txt: 0.45 on average), WAM-Guard 0.213 at
+  0.968, SAFE 0.107 and 0.131. The C2 comparison with the probe in goal.txt therefore rests on the probe's in-sample level, as on LIBERO-Long.
+  C2 stays failed as fixed (value rise and imagined change also catch more). WAM-Guard's own level contains the probe's in-sample scores.
+- prereg/NEW_SUITES.md set to FIXED before any episode of LIBERO-Object or LIBERO-Spatial. The four rules are those of the draft.

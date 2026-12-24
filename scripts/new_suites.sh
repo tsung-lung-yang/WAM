@@ -19,6 +19,8 @@ collect() {   # 0 = complete, 3 = dropped by rule, other = could not be finished
 analyse() {
   echo "===== $1: clean comparison $(date '+%m-%d %H:%M')"; nice -n 10 python -u scripts/clean_analysis.py --set "$1" > "$O/$1_clean.txt" 2>&1 || echo "$1: clean comparison FAILED, see $O/$1_clean.txt"
   echo "===== $1: published detectors $(date '+%m-%d %H:%M')"; nice -n 10 python -u scripts/baselines.py --set "$1" > "$O/$1_baselines.txt" 2>&1 || echo "$1: published detectors FAILED, see $O/$1_baselines.txt"
+  if [ "$1" = object ]; then for old in conf goal; do   # same numbers as before; writes the draws needed for the description over four suites
+    nice -n 10 python -u scripts/baselines.py --set $old > "$O/${old}_baselines_again.txt" 2>&1 || echo "$old: draws FAILED, see $O/${old}_baselines_again.txt"; done; fi
   echo "===== $1: analysis done $(date '+%m-%d %H:%M')"
 }
 for s in object spatial; do

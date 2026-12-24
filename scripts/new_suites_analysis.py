@@ -52,3 +52,18 @@ for title, group, a, b in (("single signals", SINGLE, "N1", "N2"), ("published d
 print("\nRules")
 for k, bad in verdict.items():
     print(f"   {'fails' if bad else 'HOLDS':<6} {k}" + (f"   (because of: {', '.join(bad)})" if bad else ""))
+
+ALL4 = {}
+for s in ("conf", "goal", "object", "spatial"):
+    f = RUNS / f"draws_{s}{'_fake' * A.fake}.npz"
+    if f.exists():
+        z = np.load(f)
+        ALL4[s] = {m: (z["point"][:, i, 0].mean(), z["boot"][:, i, :, 0].mean(0)) for i, m in enumerate(z["monitors"].tolist())}
+if len(ALL4) > len(D):
+    D = ALL4
+    print(f"\nDESCRIPTION, NOT A TEST: average over {len(D)} suites ({', '.join(D)}); conf = LIBERO-Long; conf and goal were seen before the rules")
+    print("   " + " " * 17 + f"{'average':>8}{'lowest':>8}   WAM-Guard minus it")
+    for m in ("v1", *SINGLE, *PUB):
+        v = [D[s][m][0] for s in D]
+        g = "" if m == "v1" else "{:+.3f} [{:+.3f}, {:+.3f}]".format(*gain(list(D), m))
+        print(f"   {NAME[m]:<17}{np.mean(v):>8.3f}{min(v):>8.3f}   {g}")
