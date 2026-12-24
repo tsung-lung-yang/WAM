@@ -573,3 +573,12 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
   0.968, SAFE 0.107 and 0.131. The C2 comparison with the probe in goal.txt therefore rests on the probe's in-sample level, as on LIBERO-Long.
   C2 stays failed as fixed (value rise and imagined change also catch more). WAM-Guard's own level contains the probe's in-sample scores.
 - prereg/NEW_SUITES.md set to FIXED before any episode of LIBERO-Object or LIBERO-Spatial. The four rules are those of the draft.
+
+## 2026-12-24 14:57 — two notes written before the corresponding numbers
+
+- Published detectors on all 200 LIBERO-Long confirmation episodes (`scripts/baselines.py --set conf --all200`) are run as a secondary analysis. The option was in
+  the script from the start, but the rule file does not name it and the result on 100 of these episodes is known (B1 fails because of SAFE-LSTM, +0.075
+  [-0.016, +0.165]). It is reported as secondary whatever it shows; B1 on the 100 episodes stays failed.
+- Observation, not a test: the lead over SAFE is larger on LIBERO-Long (T = 16) than on LIBERO-Goal (T = 6). Task length is one explanation. Another is that
+  on LIBERO-Long the detectors were fitted on an earlier batch of runs, on LIBERO-Goal on the same batch. Within a suite the harder settings do not show
+  a larger lead. LIBERO-Object and LIBERO-Spatial have shorter step limits than LIBERO-Goal, so they cannot support the length explanation.
