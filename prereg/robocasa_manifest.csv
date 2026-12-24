@@ -1,0 +1,361 @@
+rollout_id,task_id,task,scene,perturbation,env_seed,noise_seed,split,lang
+r00_s0_0,0,PnPCounterToCab,0,none,3000000,60000000,fit,pick the boxed food from the counter and place it in the cabinet
+r01_s0_0,1,PnPCabToCounter,0,none,3010000,60010000,fit,pick the milk from the cabinet and place it on the counter
+r02_s0_0,2,PnPCounterToSink,0,none,3020000,60020000,fit,pick the orange from the counter and place it in the sink
+r03_s0_0,3,PnPSinkToCounter,0,none,3030000,60030000,fit,pick the tangerine from the sink and place it on the plate located on the counter
+r04_s0_0,4,PnPCounterToMicrowave,0,none,3040000,60040000,fit,pick the sweet potato from the counter and place it in the microwave
+r05_s0_0,5,PnPMicrowaveToCounter,0,none,3050000,60050000,fit,pick the broccoli from the microwave and place it on plate located on the counter
+r06_s0_0,6,PnPCounterToStove,0,none,3060000,60060000,fit,pick the steak from the plate and place it in the pan
+r07_s0_0,7,PnPStoveToCounter,0,none,3070000,60070000,fit,pick the steak from the pan and place it in the bowl
+r08_s0_0,8,OpenSingleDoor,0,none,3080000,60080000,fit,open the microwave door
+r09_s0_0,9,CloseSingleDoor,0,none,3090000,60090000,fit,close the microwave door
+r10_s0_0,10,OpenDoubleDoor,0,none,3100000,60100000,fit,open the cabinet doors
+r11_s0_0,11,CloseDoubleDoor,0,none,3110000,60110000,fit,close the cabinet doors
+r12_s0_0,12,OpenDrawer,0,none,3120000,60120000,fit,open the right drawer
+r13_s0_0,13,CloseDrawer,0,none,3130000,60130000,fit,close the left drawer
+r14_s0_0,14,TurnOnStove,0,none,3140000,60140000,fit,turn on the rear right burner of the stove
+r15_s0_0,15,TurnOffStove,0,none,3150000,60150000,fit,turn off the front left burner of the stove
+r16_s0_0,16,TurnOnSinkFaucet,0,none,3160000,60160000,fit,turn on the sink faucet
+r17_s0_0,17,TurnOffSinkFaucet,0,none,3170000,60170000,fit,turn off the sink faucet
+r18_s0_0,18,TurnSinkSpout,0,none,3180000,60180000,fit,turn the sink spout to the left
+r19_s0_0,19,CoffeeSetupMug,0,none,3190000,60190000,fit,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s0_0,20,CoffeeServeMug,0,none,3200000,60200000,fit,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s0_0,21,CoffeePressButton,0,none,3210000,60210000,fit,press the button on the coffee machine to serve coffee
+r22_s0_0,22,TurnOnMicrowave,0,none,3220000,60220000,fit,press the start button on the microwave
+r23_s0_0,23,TurnOffMicrowave,0,none,3230000,60230000,fit,press the stop button on the microwave
+r00_s1_0,0,PnPCounterToCab,1,none,3001000,60001000,fit,pick the lemon from the counter and place it in the cabinet
+r01_s1_0,1,PnPCabToCounter,1,none,3011000,60011000,fit,pick the mug from the cabinet and place it on the counter
+r02_s1_0,2,PnPCounterToSink,1,none,3021000,60021000,fit,pick the pot from the counter and place it in the sink
+r03_s1_0,3,PnPSinkToCounter,1,none,3031000,60031000,fit,pick the orange from the sink and place it on the plate located on the counter
+r04_s1_0,4,PnPCounterToMicrowave,1,none,3041000,60041000,fit,pick the broccoli from the counter and place it in the microwave
+r05_s1_0,5,PnPMicrowaveToCounter,1,none,3051000,60051000,fit,pick the tomato from the microwave and place it on plate located on the counter
+r06_s1_0,6,PnPCounterToStove,1,none,3061000,60061000,fit,pick the squash from the plate and place it in the pan
+r07_s1_0,7,PnPStoveToCounter,1,none,3071000,60071000,fit,pick the apple from the pan and place it in the bowl
+r08_s1_0,8,OpenSingleDoor,1,none,3081000,60081000,fit,open the cabinet door
+r09_s1_0,9,CloseSingleDoor,1,none,3091000,60091000,fit,close the microwave door
+r10_s1_0,10,OpenDoubleDoor,1,none,3101000,60101000,fit,open the cabinet doors
+r11_s1_0,11,CloseDoubleDoor,1,none,3111000,60111000,fit,close the cabinet doors
+r12_s1_0,12,OpenDrawer,1,none,3121000,60121000,fit,open the left drawer
+r13_s1_0,13,CloseDrawer,1,none,3131000,60131000,fit,close the right drawer
+r14_s1_0,14,TurnOnStove,1,none,3141000,60141000,fit,turn on the rear left burner of the stove
+r15_s1_0,15,TurnOffStove,1,none,3151000,60151000,fit,turn off the rear left burner of the stove
+r16_s1_0,16,TurnOnSinkFaucet,1,none,3161000,60161000,fit,turn on the sink faucet
+r17_s1_0,17,TurnOffSinkFaucet,1,none,3171000,60171000,fit,turn off the sink faucet
+r18_s1_0,18,TurnSinkSpout,1,none,3181000,60181000,fit,turn the sink spout to the left
+r19_s1_0,19,CoffeeSetupMug,1,none,3191000,60191000,fit,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s1_0,20,CoffeeServeMug,1,none,3201000,60201000,fit,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s1_0,21,CoffeePressButton,1,none,3211000,60211000,fit,press the button on the coffee machine to serve coffee
+r22_s1_0,22,TurnOnMicrowave,1,none,3221000,60221000,fit,press the start button on the microwave
+r23_s1_0,23,TurnOffMicrowave,1,none,3231000,60231000,fit,press the stop button on the microwave
+r00_s2_0,0,PnPCounterToCab,2,none,3002000,60002000,fit,pick the carrot from the counter and place it in the cabinet
+r01_s2_0,1,PnPCabToCounter,2,none,3012000,60012000,fit,pick the bread from the cabinet and place it on the counter
+r02_s2_0,2,PnPCounterToSink,2,none,3022000,60022000,fit,pick the egg from the counter and place it in the sink
+r03_s2_0,3,PnPSinkToCounter,2,none,3032000,60032000,fit,pick the garlic from the sink and place it on the plate located on the counter
+r04_s2_0,4,PnPCounterToMicrowave,2,none,3042000,60042000,fit,pick the corn from the counter and place it in the microwave
+r05_s2_0,5,PnPMicrowaveToCounter,2,none,3052000,60052000,fit,pick the sweet potato from the microwave and place it on plate located on the counter
+r06_s2_0,6,PnPCounterToStove,2,none,3062000,60062000,fit,pick the tomato from the plate and place it in the pan
+r07_s2_0,7,PnPStoveToCounter,2,none,3072000,60072000,fit,pick the apple from the pan and place it on the plate
+r08_s2_0,8,OpenSingleDoor,2,none,3082000,60082000,fit,open the microwave door
+r09_s2_0,9,CloseSingleDoor,2,none,3092000,60092000,fit,close the microwave door
+r10_s2_0,10,OpenDoubleDoor,2,none,3102000,60102000,fit,open the cabinet doors
+r11_s2_0,11,CloseDoubleDoor,2,none,3112000,60112000,fit,close the cabinet doors
+r12_s2_0,12,OpenDrawer,2,none,3122000,60122000,fit,open the left drawer
+r13_s2_0,13,CloseDrawer,2,none,3132000,60132000,fit,close the right drawer
+r14_s2_0,14,TurnOnStove,2,none,3142000,60142000,fit,turn on the front left burner of the stove
+r15_s2_0,15,TurnOffStove,2,none,3152000,60152000,fit,turn off the front right burner of the stove
+r16_s2_0,16,TurnOnSinkFaucet,2,none,3162000,60162000,fit,turn on the sink faucet
+r17_s2_0,17,TurnOffSinkFaucet,2,none,3172000,60172000,fit,turn off the sink faucet
+r18_s2_0,18,TurnSinkSpout,2,none,3182000,60182000,fit,turn the sink spout to the left
+r19_s2_0,19,CoffeeSetupMug,2,none,3192000,60192000,fit,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s2_0,20,CoffeeServeMug,2,none,3202000,60202000,fit,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s2_0,21,CoffeePressButton,2,none,3212000,60212000,fit,press the button on the coffee machine to serve coffee
+r22_s2_0,22,TurnOnMicrowave,2,none,3222000,60222000,fit,press the start button on the microwave
+r23_s2_0,23,TurnOffMicrowave,2,none,3232000,60232000,fit,press the stop button on the microwave
+r00_s3_0,0,PnPCounterToCab,3,none,3003000,60003000,fit,pick the spray from the counter and place it in the cabinet
+r01_s3_0,1,PnPCabToCounter,3,none,3013000,60013000,fit,pick the croissant from the cabinet and place it on the counter
+r02_s3_0,2,PnPCounterToSink,3,none,3023000,60023000,fit,pick the mug from the counter and place it in the sink
+r03_s3_0,3,PnPSinkToCounter,3,none,3033000,60033000,fit,pick the apple from the sink and place it on the plate located on the counter
+r04_s3_0,4,PnPCounterToMicrowave,3,none,3043000,60043000,fit,pick the carrot from the counter and place it in the microwave
+r05_s3_0,5,PnPMicrowaveToCounter,3,none,3053000,60053000,fit,pick the fish from the microwave and place it on plate located on the counter
+r06_s3_0,6,PnPCounterToStove,3,none,3063000,60063000,fit,pick the tomato from the plate and place it in the pan
+r07_s3_0,7,PnPStoveToCounter,3,none,3073000,60073000,fit,pick the potato from the pan and place it on the plate
+r08_s3_0,8,OpenSingleDoor,3,none,3083000,60083000,fit,open the cabinet door
+r09_s3_0,9,CloseSingleDoor,3,none,3093000,60093000,fit,close the microwave door
+r10_s3_0,10,OpenDoubleDoor,3,none,3103000,60103000,fit,open the cabinet doors
+r11_s3_0,11,CloseDoubleDoor,3,none,3113000,60113000,fit,close the cabinet doors
+r12_s3_0,12,OpenDrawer,3,none,3123000,60123000,fit,open the left drawer
+r13_s3_0,13,CloseDrawer,3,none,3133000,60133000,fit,close the left drawer
+r14_s3_0,14,TurnOnStove,3,none,3143000,60143000,fit,turn on the front left burner of the stove
+r15_s3_0,15,TurnOffStove,3,none,3153000,60153000,fit,turn off the rear center burner of the stove
+r16_s3_0,16,TurnOnSinkFaucet,3,none,3163000,60163000,fit,turn on the sink faucet
+r17_s3_0,17,TurnOffSinkFaucet,3,none,3173000,60173000,fit,turn off the sink faucet
+r18_s3_0,18,TurnSinkSpout,3,none,3183000,60183000,fit,turn the sink spout to the right
+r19_s3_0,19,CoffeeSetupMug,3,none,3193000,60193000,fit,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s3_0,20,CoffeeServeMug,3,none,3203000,60203000,fit,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s3_0,21,CoffeePressButton,3,none,3213000,60213000,fit,press the button on the coffee machine to serve coffee
+r22_s3_0,22,TurnOnMicrowave,3,none,3223000,60223000,fit,press the start button on the microwave
+r23_s3_0,23,TurnOffMicrowave,3,none,3233000,60233000,fit,press the stop button on the microwave
+r00_s4_0,0,PnPCounterToCab,4,none,3004000,60004000,fit,pick the sponge from the counter and place it in the cabinet
+r01_s4_0,1,PnPCabToCounter,4,none,3014000,60014000,fit,pick the jam from the cabinet and place it on the counter
+r02_s4_0,2,PnPCounterToSink,4,none,3024000,60024000,fit,pick the cucumber from the counter and place it in the sink
+r03_s4_0,3,PnPSinkToCounter,4,none,3034000,60034000,fit,pick the kiwi from the sink and place it on the plate located on the counter
+r04_s4_0,4,PnPCounterToMicrowave,4,none,3044000,60044000,fit,pick the potato from the counter and place it in the microwave
+r05_s4_0,5,PnPMicrowaveToCounter,4,none,3054000,60054000,fit,pick the squash from the microwave and place it on plate located on the counter
+r06_s4_0,6,PnPCounterToStove,4,none,3064000,60064000,fit,pick the lime from the plate and place it in the pan
+r07_s4_0,7,PnPStoveToCounter,4,none,3074000,60074000,fit,pick the apple from the pan and place it on the plate
+r08_s4_0,8,OpenSingleDoor,4,none,3084000,60084000,fit,open the cabinet door
+r09_s4_0,9,CloseSingleDoor,4,none,3094000,60094000,fit,close the cabinet door
+r10_s4_0,10,OpenDoubleDoor,4,none,3104000,60104000,fit,open the cabinet doors
+r11_s4_0,11,CloseDoubleDoor,4,none,3114000,60114000,fit,close the cabinet doors
+r12_s4_0,12,OpenDrawer,4,none,3124000,60124000,fit,open the right drawer
+r13_s4_0,13,CloseDrawer,4,none,3134000,60134000,fit,close the left drawer
+r14_s4_0,14,TurnOnStove,4,none,3144000,60144000,fit,turn on the rear center burner of the stove
+r15_s4_0,15,TurnOffStove,4,none,3154000,60154000,fit,turn off the rear right burner of the stove
+r16_s4_0,16,TurnOnSinkFaucet,4,none,3164000,60164000,fit,turn on the sink faucet
+r17_s4_0,17,TurnOffSinkFaucet,4,none,3174000,60174000,fit,turn off the sink faucet
+r18_s4_0,18,TurnSinkSpout,4,none,3184000,60184000,fit,turn the sink spout to the right
+r19_s4_0,19,CoffeeSetupMug,4,none,3194000,60194000,fit,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s4_0,20,CoffeeServeMug,4,none,3204000,60204000,fit,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s4_0,21,CoffeePressButton,4,none,3214000,60214000,fit,press the button on the coffee machine to serve coffee
+r22_s4_0,22,TurnOnMicrowave,4,none,3224000,60224000,fit,press the start button on the microwave
+r23_s4_0,23,TurnOffMicrowave,4,none,3234000,60234000,fit,press the stop button on the microwave
+r00_s0_1,0,PnPCounterToCab,0,none,3000100,60000001,eval,pick the broccoli from the counter and place it in the cabinet
+r01_s0_1,1,PnPCabToCounter,0,none,3010100,60010001,eval,pick the water bottle from the cabinet and place it on the counter
+r02_s0_1,2,PnPCounterToSink,0,none,3020100,60020001,eval,pick the bar soap from the counter and place it in the sink
+r03_s0_1,3,PnPSinkToCounter,0,none,3030100,60030001,eval,pick the cheese from the sink and place it on the plate located on the counter
+r04_s0_1,4,PnPCounterToMicrowave,0,none,3040100,60040001,eval,pick the broccoli from the counter and place it in the microwave
+r05_s0_1,5,PnPMicrowaveToCounter,0,none,3050100,60050001,eval,pick the squash from the microwave and place it on plate located on the counter
+r06_s0_1,6,PnPCounterToStove,0,none,3060100,60060001,eval,pick the broccoli from the plate and place it in the pan
+r07_s0_1,7,PnPStoveToCounter,0,none,3070100,60070001,eval,pick the mushroom from the pan and place it in the bowl
+r08_s0_1,8,OpenSingleDoor,0,none,3080100,60080001,eval,open the microwave door
+r09_s0_1,9,CloseSingleDoor,0,none,3090100,60090001,eval,close the microwave door
+r10_s0_1,10,OpenDoubleDoor,0,none,3100100,60100001,eval,open the cabinet doors
+r11_s0_1,11,CloseDoubleDoor,0,none,3110100,60110001,eval,close the cabinet doors
+r12_s0_1,12,OpenDrawer,0,none,3120100,60120001,eval,open the left drawer
+r13_s0_1,13,CloseDrawer,0,none,3130100,60130001,eval,close the right drawer
+r14_s0_1,14,TurnOnStove,0,none,3140100,60140001,eval,turn on the front center burner of the stove
+r15_s0_1,15,TurnOffStove,0,none,3150100,60150001,eval,turn off the front center burner of the stove
+r16_s0_1,16,TurnOnSinkFaucet,0,none,3160100,60160001,eval,turn on the sink faucet
+r17_s0_1,17,TurnOffSinkFaucet,0,none,3170100,60170001,eval,turn off the sink faucet
+r18_s0_1,18,TurnSinkSpout,0,none,3180100,60180001,eval,turn the sink spout to the right
+r19_s0_1,19,CoffeeSetupMug,0,none,3190100,60190001,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s0_1,20,CoffeeServeMug,0,none,3200100,60200001,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s0_1,21,CoffeePressButton,0,none,3210100,60210001,eval,press the button on the coffee machine to serve coffee
+r22_s0_1,22,TurnOnMicrowave,0,none,3220100,60220001,eval,press the start button on the microwave
+r23_s0_1,23,TurnOffMicrowave,0,none,3230100,60230001,eval,press the stop button on the microwave
+r00_s1_1,0,PnPCounterToCab,1,none,3001100,60001001,eval,pick the hot dog from the counter and place it in the cabinet
+r01_s1_1,1,PnPCabToCounter,1,none,3011100,60011001,eval,pick the ketchup from the cabinet and place it on the counter
+r02_s1_1,2,PnPCounterToSink,1,none,3021100,60021001,eval,pick the tangerine from the counter and place it in the sink
+r03_s1_1,3,PnPSinkToCounter,1,none,3031100,60031001,eval,pick the peach from the sink and place it on the plate located on the counter
+r04_s1_1,4,PnPCounterToMicrowave,1,none,3041100,60041001,eval,pick the sweet potato from the counter and place it in the microwave
+r05_s1_1,5,PnPMicrowaveToCounter,1,none,3051100,60051001,eval,pick the squash from the microwave and place it on plate located on the counter
+r06_s1_1,6,PnPCounterToStove,1,none,3061100,60061001,eval,pick the carrot from the plate and place it in the pan
+r07_s1_1,7,PnPStoveToCounter,1,none,3071100,60071001,eval,pick the sweet potato from the pan and place it in the bowl
+r08_s1_1,8,OpenSingleDoor,1,none,3081100,60081001,eval,open the cabinet door
+r09_s1_1,9,CloseSingleDoor,1,none,3091100,60091001,eval,close the cabinet door
+r10_s1_1,10,OpenDoubleDoor,1,none,3101100,60101001,eval,open the cabinet doors
+r11_s1_1,11,CloseDoubleDoor,1,none,3111100,60111001,eval,close the cabinet doors
+r12_s1_1,12,OpenDrawer,1,none,3121100,60121001,eval,open the right drawer
+r13_s1_1,13,CloseDrawer,1,none,3131100,60131001,eval,close the right drawer
+r14_s1_1,14,TurnOnStove,1,none,3141100,60141001,eval,turn on the front right burner of the stove
+r15_s1_1,15,TurnOffStove,1,none,3151100,60151001,eval,turn off the front left burner of the stove
+r16_s1_1,16,TurnOnSinkFaucet,1,none,3161100,60161001,eval,turn on the sink faucet
+r17_s1_1,17,TurnOffSinkFaucet,1,none,3171100,60171001,eval,turn off the sink faucet
+r18_s1_1,18,TurnSinkSpout,1,none,3181100,60181001,eval,turn the sink spout to the left
+r19_s1_1,19,CoffeeSetupMug,1,none,3191100,60191001,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s1_1,20,CoffeeServeMug,1,none,3201100,60201001,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s1_1,21,CoffeePressButton,1,none,3211100,60211001,eval,press the button on the coffee machine to serve coffee
+r22_s1_1,22,TurnOnMicrowave,1,none,3221100,60221001,eval,press the start button on the microwave
+r23_s1_1,23,TurnOffMicrowave,1,none,3231100,60231001,eval,press the stop button on the microwave
+r00_s2_1,0,PnPCounterToCab,2,none,3002100,60002001,eval,pick the baguette from the counter and place it in the cabinet
+r01_s2_1,1,PnPCabToCounter,2,none,3012100,60012001,eval,pick the jam from the cabinet and place it on the counter
+r02_s2_1,2,PnPCounterToSink,2,none,3022100,60022001,eval,pick the pear from the counter and place it in the sink
+r03_s2_1,3,PnPSinkToCounter,2,none,3032100,60032001,eval,pick the broccoli from the sink and place it on the plate located on the counter
+r04_s2_1,4,PnPCounterToMicrowave,2,none,3042100,60042001,eval,pick the steak from the counter and place it in the microwave
+r05_s2_1,5,PnPMicrowaveToCounter,2,none,3052100,60052001,eval,pick the garlic from the microwave and place it on plate located on the counter
+r06_s2_1,6,PnPCounterToStove,2,none,3062100,60062001,eval,pick the sweet potato from the plate and place it in the pan
+r07_s2_1,7,PnPStoveToCounter,2,none,3072100,60072001,eval,pick the squash from the pan and place it in the bowl
+r08_s2_1,8,OpenSingleDoor,2,none,3082100,60082001,eval,open the microwave door
+r09_s2_1,9,CloseSingleDoor,2,none,3092100,60092001,eval,close the microwave door
+r10_s2_1,10,OpenDoubleDoor,2,none,3102100,60102001,eval,open the cabinet doors
+r11_s2_1,11,CloseDoubleDoor,2,none,3112100,60112001,eval,close the cabinet doors
+r12_s2_1,12,OpenDrawer,2,none,3122100,60122001,eval,open the right drawer
+r13_s2_1,13,CloseDrawer,2,none,3132100,60132001,eval,close the left drawer
+r14_s2_1,14,TurnOnStove,2,none,3142100,60142001,eval,turn on the rear right burner of the stove
+r15_s2_1,15,TurnOffStove,2,none,3152100,60152001,eval,turn off the rear right burner of the stove
+r16_s2_1,16,TurnOnSinkFaucet,2,none,3162100,60162001,eval,turn on the sink faucet
+r17_s2_1,17,TurnOffSinkFaucet,2,none,3172100,60172001,eval,turn off the sink faucet
+r18_s2_1,18,TurnSinkSpout,2,none,3182100,60182001,eval,turn the sink spout to the right
+r19_s2_1,19,CoffeeSetupMug,2,none,3192100,60192001,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s2_1,20,CoffeeServeMug,2,none,3202100,60202001,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s2_1,21,CoffeePressButton,2,none,3212100,60212001,eval,press the button on the coffee machine to serve coffee
+r22_s2_1,22,TurnOnMicrowave,2,none,3222100,60222001,eval,press the start button on the microwave
+r23_s2_1,23,TurnOffMicrowave,2,none,3232100,60232001,eval,press the stop button on the microwave
+r00_s3_1,0,PnPCounterToCab,3,none,3003100,60003001,eval,pick the egg from the counter and place it in the cabinet
+r01_s3_1,1,PnPCabToCounter,3,none,3013100,60013001,eval,pick the boxed food from the cabinet and place it on the counter
+r02_s3_1,2,PnPCounterToSink,3,none,3023100,60023001,eval,pick the fish from the counter and place it in the sink
+r03_s3_1,3,PnPSinkToCounter,3,none,3033100,60033001,eval,pick the mushroom from the sink and place it on the plate located on the counter
+r04_s3_1,4,PnPCounterToMicrowave,3,none,3043100,60043001,eval,pick the squash from the counter and place it in the microwave
+r05_s3_1,5,PnPMicrowaveToCounter,3,none,3053100,60053001,eval,pick the onion from the microwave and place it on plate located on the counter
+r06_s3_1,6,PnPCounterToStove,3,none,3063100,60063001,eval,pick the mango from the plate and place it in the pan
+r07_s3_1,7,PnPStoveToCounter,3,none,3073100,60073001,eval,pick the apple from the pan and place it in the bowl
+r08_s3_1,8,OpenSingleDoor,3,none,3083100,60083001,eval,open the cabinet door
+r09_s3_1,9,CloseSingleDoor,3,none,3093100,60093001,eval,close the cabinet door
+r10_s3_1,10,OpenDoubleDoor,3,none,3103100,60103001,eval,open the cabinet doors
+r11_s3_1,11,CloseDoubleDoor,3,none,3113100,60113001,eval,close the cabinet doors
+r12_s3_1,12,OpenDrawer,3,none,3123100,60123001,eval,open the right drawer
+r13_s3_1,13,CloseDrawer,3,none,3133100,60133001,eval,close the left drawer
+r14_s3_1,14,TurnOnStove,3,none,3143100,60143001,eval,turn on the front left burner of the stove
+r15_s3_1,15,TurnOffStove,3,none,3153100,60153001,eval,turn off the rear left burner of the stove
+r16_s3_1,16,TurnOnSinkFaucet,3,none,3163100,60163001,eval,turn on the sink faucet
+r17_s3_1,17,TurnOffSinkFaucet,3,none,3173100,60173001,eval,turn off the sink faucet
+r18_s3_1,18,TurnSinkSpout,3,none,3183100,60183001,eval,turn the sink spout to the left
+r19_s3_1,19,CoffeeSetupMug,3,none,3193100,60193001,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s3_1,20,CoffeeServeMug,3,none,3203100,60203001,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s3_1,21,CoffeePressButton,3,none,3213100,60213001,eval,press the button on the coffee machine to serve coffee
+r22_s3_1,22,TurnOnMicrowave,3,none,3223100,60223001,eval,press the start button on the microwave
+r23_s3_1,23,TurnOffMicrowave,3,none,3233100,60233001,eval,press the stop button on the microwave
+r00_s4_1,0,PnPCounterToCab,4,none,3004100,60004001,eval,pick the croissant from the counter and place it in the cabinet
+r01_s4_1,1,PnPCabToCounter,4,none,3014100,60014001,eval,pick the garlic from the cabinet and place it on the counter
+r02_s4_1,2,PnPCounterToSink,4,none,3024100,60024001,eval,pick the water bottle from the counter and place it in the sink
+r03_s4_1,3,PnPSinkToCounter,4,none,3034100,60034001,eval,pick the tomato from the sink and place it on the plate located on the counter
+r04_s4_1,4,PnPCounterToMicrowave,4,none,3044100,60044001,eval,pick the eggplant from the counter and place it in the microwave
+r05_s4_1,5,PnPMicrowaveToCounter,4,none,3054100,60054001,eval,pick the cheese from the microwave and place it on plate located on the counter
+r06_s4_1,6,PnPCounterToStove,4,none,3064100,60064001,eval,pick the mango from the plate and place it in the pan
+r07_s4_1,7,PnPStoveToCounter,4,none,3074100,60074001,eval,pick the garlic from the pan and place it in the bowl
+r08_s4_1,8,OpenSingleDoor,4,none,3084100,60084001,eval,open the cabinet door
+r09_s4_1,9,CloseSingleDoor,4,none,3094100,60094001,eval,close the microwave door
+r10_s4_1,10,OpenDoubleDoor,4,none,3104100,60104001,eval,open the cabinet doors
+r11_s4_1,11,CloseDoubleDoor,4,none,3114100,60114001,eval,close the cabinet doors
+r12_s4_1,12,OpenDrawer,4,none,3124100,60124001,eval,open the left drawer
+r13_s4_1,13,CloseDrawer,4,none,3134100,60134001,eval,close the right drawer
+r14_s4_1,14,TurnOnStove,4,none,3144100,60144001,eval,turn on the rear right burner of the stove
+r15_s4_1,15,TurnOffStove,4,none,3154100,60154001,eval,turn off the rear right burner of the stove
+r16_s4_1,16,TurnOnSinkFaucet,4,none,3164100,60164001,eval,turn on the sink faucet
+r17_s4_1,17,TurnOffSinkFaucet,4,none,3174100,60174001,eval,turn off the sink faucet
+r18_s4_1,18,TurnSinkSpout,4,none,3184100,60184001,eval,turn the sink spout to the right
+r19_s4_1,19,CoffeeSetupMug,4,none,3194100,60194001,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s4_1,20,CoffeeServeMug,4,none,3204100,60204001,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s4_1,21,CoffeePressButton,4,none,3214100,60214001,eval,press the button on the coffee machine to serve coffee
+r22_s4_1,22,TurnOnMicrowave,4,none,3224100,60224001,eval,press the start button on the microwave
+r23_s4_1,23,TurnOffMicrowave,4,none,3234100,60234001,eval,press the stop button on the microwave
+r00_s0_2,0,PnPCounterToCab,0,none,3000200,60000002,eval,pick the jug from the counter and place it in the cabinet
+r01_s0_2,1,PnPCabToCounter,0,none,3010200,60010002,eval,pick the condiment bottle from the cabinet and place it on the counter
+r02_s0_2,2,PnPCounterToSink,0,none,3020200,60020002,eval,pick the milk from the counter and place it in the sink
+r03_s0_2,3,PnPSinkToCounter,0,none,3030200,60030002,eval,pick the garlic from the sink and place it on the plate located on the counter
+r04_s0_2,4,PnPCounterToMicrowave,0,none,3040200,60040002,eval,pick the tomato from the counter and place it in the microwave
+r05_s0_2,5,PnPMicrowaveToCounter,0,none,3050200,60050002,eval,pick the corn from the microwave and place it on plate located on the counter
+r06_s0_2,6,PnPCounterToStove,0,none,3060200,60060002,eval,pick the corn from the plate and place it in the pan
+r07_s0_2,7,PnPStoveToCounter,0,none,3070200,60070002,eval,pick the apple from the pan and place it on the plate
+r08_s0_2,8,OpenSingleDoor,0,none,3080200,60080002,eval,open the microwave door
+r09_s0_2,9,CloseSingleDoor,0,none,3090200,60090002,eval,close the microwave door
+r10_s0_2,10,OpenDoubleDoor,0,none,3100200,60100002,eval,open the cabinet doors
+r11_s0_2,11,CloseDoubleDoor,0,none,3110200,60110002,eval,close the cabinet doors
+r12_s0_2,12,OpenDrawer,0,none,3120200,60120002,eval,open the left drawer
+r13_s0_2,13,CloseDrawer,0,none,3130200,60130002,eval,close the right drawer
+r14_s0_2,14,TurnOnStove,0,none,3140200,60140002,eval,turn on the front left burner of the stove
+r15_s0_2,15,TurnOffStove,0,none,3150200,60150002,eval,turn off the front left burner of the stove
+r16_s0_2,16,TurnOnSinkFaucet,0,none,3160200,60160002,eval,turn on the sink faucet
+r17_s0_2,17,TurnOffSinkFaucet,0,none,3170200,60170002,eval,turn off the sink faucet
+r18_s0_2,18,TurnSinkSpout,0,none,3180200,60180002,eval,turn the sink spout to the left
+r19_s0_2,19,CoffeeSetupMug,0,none,3190200,60190002,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s0_2,20,CoffeeServeMug,0,none,3200200,60200002,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s0_2,21,CoffeePressButton,0,none,3210200,60210002,eval,press the button on the coffee machine to serve coffee
+r22_s0_2,22,TurnOnMicrowave,0,none,3220200,60220002,eval,press the start button on the microwave
+r23_s0_2,23,TurnOffMicrowave,0,none,3230200,60230002,eval,press the stop button on the microwave
+r00_s1_2,0,PnPCounterToCab,1,none,3001200,60001002,eval,pick the wine from the counter and place it in the cabinet
+r01_s1_2,1,PnPCabToCounter,1,none,3011200,60011002,eval,pick the kiwi from the cabinet and place it on the counter
+r02_s1_2,2,PnPCounterToSink,1,none,3021200,60021002,eval,pick the mango from the counter and place it in the sink
+r03_s1_2,3,PnPSinkToCounter,1,none,3031200,60031002,eval,pick the mushroom from the sink and place it on the plate located on the counter
+r04_s1_2,4,PnPCounterToMicrowave,1,none,3041200,60041002,eval,pick the tomato from the counter and place it in the microwave
+r05_s1_2,5,PnPMicrowaveToCounter,1,none,3051200,60051002,eval,pick the tomato from the microwave and place it on plate located on the counter
+r06_s1_2,6,PnPCounterToStove,1,none,3061200,60061002,eval,pick the carrot from the plate and place it in the pan
+r07_s1_2,7,PnPStoveToCounter,1,none,3071200,60071002,eval,pick the garlic from the pan and place it in the bowl
+r08_s1_2,8,OpenSingleDoor,1,none,3081200,60081002,eval,open the cabinet door
+r09_s1_2,9,CloseSingleDoor,1,none,3091200,60091002,eval,close the microwave door
+r10_s1_2,10,OpenDoubleDoor,1,none,3101200,60101002,eval,open the cabinet doors
+r11_s1_2,11,CloseDoubleDoor,1,none,3111200,60111002,eval,close the cabinet doors
+r12_s1_2,12,OpenDrawer,1,none,3121200,60121002,eval,open the right drawer
+r13_s1_2,13,CloseDrawer,1,none,3131200,60131002,eval,close the left drawer
+r14_s1_2,14,TurnOnStove,1,none,3141200,60141002,eval,turn on the front left burner of the stove
+r15_s1_2,15,TurnOffStove,1,none,3151200,60151002,eval,turn off the rear left burner of the stove
+r16_s1_2,16,TurnOnSinkFaucet,1,none,3161200,60161002,eval,turn on the sink faucet
+r17_s1_2,17,TurnOffSinkFaucet,1,none,3171200,60171002,eval,turn off the sink faucet
+r18_s1_2,18,TurnSinkSpout,1,none,3181200,60181002,eval,turn the sink spout to the right
+r19_s1_2,19,CoffeeSetupMug,1,none,3191200,60191002,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s1_2,20,CoffeeServeMug,1,none,3201200,60201002,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s1_2,21,CoffeePressButton,1,none,3211200,60211002,eval,press the button on the coffee machine to serve coffee
+r22_s1_2,22,TurnOnMicrowave,1,none,3221200,60221002,eval,press the start button on the microwave
+r23_s1_2,23,TurnOffMicrowave,1,none,3231200,60231002,eval,press the stop button on the microwave
+r00_s2_2,0,PnPCounterToCab,2,none,3002200,60002002,eval,pick the rolling pin from the counter and place it in the cabinet
+r01_s2_2,1,PnPCabToCounter,2,none,3012200,60012002,eval,pick the avocado from the cabinet and place it on the counter
+r02_s2_2,2,PnPCounterToSink,2,none,3022200,60022002,eval,pick the kettle non electric from the counter and place it in the sink
+r03_s2_2,3,PnPSinkToCounter,2,none,3032200,60032002,eval,pick the bell pepper from the sink and place it on the plate located on the counter
+r04_s2_2,4,PnPCounterToMicrowave,2,none,3042200,60042002,eval,pick the garlic from the counter and place it in the microwave
+r05_s2_2,5,PnPMicrowaveToCounter,2,none,3052200,60052002,eval,pick the carrot from the microwave and place it on plate located on the counter
+r06_s2_2,6,PnPCounterToStove,2,none,3062200,60062002,eval,pick the squash from the plate and place it in the pan
+r07_s2_2,7,PnPStoveToCounter,2,none,3072200,60072002,eval,pick the garlic from the pan and place it on the plate
+r08_s2_2,8,OpenSingleDoor,2,none,3082200,60082002,eval,open the microwave door
+r09_s2_2,9,CloseSingleDoor,2,none,3092200,60092002,eval,close the microwave door
+r10_s2_2,10,OpenDoubleDoor,2,none,3102200,60102002,eval,open the cabinet doors
+r11_s2_2,11,CloseDoubleDoor,2,none,3112200,60112002,eval,close the cabinet doors
+r12_s2_2,12,OpenDrawer,2,none,3122200,60122002,eval,open the left drawer
+r13_s2_2,13,CloseDrawer,2,none,3132200,60132002,eval,close the left drawer
+r14_s2_2,14,TurnOnStove,2,none,3142200,60142002,eval,turn on the rear left burner of the stove
+r15_s2_2,15,TurnOffStove,2,none,3152200,60152002,eval,turn off the rear right burner of the stove
+r16_s2_2,16,TurnOnSinkFaucet,2,none,3162200,60162002,eval,turn on the sink faucet
+r17_s2_2,17,TurnOffSinkFaucet,2,none,3172200,60172002,eval,turn off the sink faucet
+r18_s2_2,18,TurnSinkSpout,2,none,3182200,60182002,eval,turn the sink spout to the left
+r19_s2_2,19,CoffeeSetupMug,2,none,3192200,60192002,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s2_2,20,CoffeeServeMug,2,none,3202200,60202002,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s2_2,21,CoffeePressButton,2,none,3212200,60212002,eval,press the button on the coffee machine to serve coffee
+r22_s2_2,22,TurnOnMicrowave,2,none,3222200,60222002,eval,press the start button on the microwave
+r23_s2_2,23,TurnOffMicrowave,2,none,3232200,60232002,eval,press the stop button on the microwave
+r00_s3_2,0,PnPCounterToCab,3,none,3003200,60003002,eval,pick the pear from the counter and place it in the cabinet
+r01_s3_2,1,PnPCabToCounter,3,none,3013200,60013002,eval,pick the jug from the cabinet and place it on the counter
+r02_s3_2,2,PnPCounterToSink,3,none,3023200,60023002,eval,pick the tangerine from the counter and place it in the sink
+r03_s3_2,3,PnPSinkToCounter,3,none,3033200,60033002,eval,pick the cheese from the sink and place it on the plate located on the counter
+r04_s3_2,4,PnPCounterToMicrowave,3,none,3043200,60043002,eval,pick the fish from the counter and place it in the microwave
+r05_s3_2,5,PnPMicrowaveToCounter,3,none,3053200,60053002,eval,pick the carrot from the microwave and place it on plate located on the counter
+r06_s3_2,6,PnPCounterToStove,3,none,3063200,60063002,eval,pick the sweet potato from the plate and place it in the pan
+r07_s3_2,7,PnPStoveToCounter,3,none,3073200,60073002,eval,pick the lime from the pan and place it on the plate
+r08_s3_2,8,OpenSingleDoor,3,none,3083200,60083002,eval,open the cabinet door
+r09_s3_2,9,CloseSingleDoor,3,none,3093200,60093002,eval,close the cabinet door
+r10_s3_2,10,OpenDoubleDoor,3,none,3103200,60103002,eval,open the cabinet doors
+r11_s3_2,11,CloseDoubleDoor,3,none,3113200,60113002,eval,close the cabinet doors
+r12_s3_2,12,OpenDrawer,3,none,3123200,60123002,eval,open the right drawer
+r13_s3_2,13,CloseDrawer,3,none,3133200,60133002,eval,close the right drawer
+r14_s3_2,14,TurnOnStove,3,none,3143200,60143002,eval,turn on the rear center burner of the stove
+r15_s3_2,15,TurnOffStove,3,none,3153200,60153002,eval,turn off the front right burner of the stove
+r16_s3_2,16,TurnOnSinkFaucet,3,none,3163200,60163002,eval,turn on the sink faucet
+r17_s3_2,17,TurnOffSinkFaucet,3,none,3173200,60173002,eval,turn off the sink faucet
+r18_s3_2,18,TurnSinkSpout,3,none,3183200,60183002,eval,turn the sink spout to the left
+r19_s3_2,19,CoffeeSetupMug,3,none,3193200,60193002,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s3_2,20,CoffeeServeMug,3,none,3203200,60203002,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s3_2,21,CoffeePressButton,3,none,3213200,60213002,eval,press the button on the coffee machine to serve coffee
+r22_s3_2,22,TurnOnMicrowave,3,none,3223200,60223002,eval,press the start button on the microwave
+r23_s3_2,23,TurnOffMicrowave,3,none,3233200,60233002,eval,press the stop button on the microwave
+r00_s4_2,0,PnPCounterToCab,4,none,3004200,60004002,eval,pick the cup from the counter and place it in the cabinet
+r01_s4_2,1,PnPCabToCounter,4,none,3014200,60014002,eval,pick the croissant from the cabinet and place it on the counter
+r02_s4_2,2,PnPCounterToSink,4,none,3024200,60024002,eval,pick the bar soap from the counter and place it in the sink
+r03_s4_2,3,PnPSinkToCounter,4,none,3034200,60034002,eval,pick the garlic from the sink and place it on the plate located on the counter
+r04_s4_2,4,PnPCounterToMicrowave,4,none,3044200,60044002,eval,pick the garlic from the counter and place it in the microwave
+r05_s4_2,5,PnPMicrowaveToCounter,4,none,3054200,60054002,eval,pick the mushroom from the microwave and place it on plate located on the counter
+r06_s4_2,6,PnPCounterToStove,4,none,3064200,60064002,eval,pick the bell pepper from the plate and place it in the pan
+r07_s4_2,7,PnPStoveToCounter,4,none,3074200,60074002,eval,pick the broccoli from the pan and place it on the plate
+r08_s4_2,8,OpenSingleDoor,4,none,3084200,60084002,eval,open the microwave door
+r09_s4_2,9,CloseSingleDoor,4,none,3094200,60094002,eval,close the microwave door
+r10_s4_2,10,OpenDoubleDoor,4,none,3104200,60104002,eval,open the cabinet doors
+r11_s4_2,11,CloseDoubleDoor,4,none,3114200,60114002,eval,close the cabinet doors
+r12_s4_2,12,OpenDrawer,4,none,3124200,60124002,eval,open the left drawer
+r13_s4_2,13,CloseDrawer,4,none,3134200,60134002,eval,close the right drawer
+r14_s4_2,14,TurnOnStove,4,none,3144200,60144002,eval,turn on the front right burner of the stove
+r15_s4_2,15,TurnOffStove,4,none,3154200,60154002,eval,turn off the rear left burner of the stove
+r16_s4_2,16,TurnOnSinkFaucet,4,none,3164200,60164002,eval,turn on the sink faucet
+r17_s4_2,17,TurnOffSinkFaucet,4,none,3174200,60174002,eval,turn off the sink faucet
+r18_s4_2,18,TurnSinkSpout,4,none,3184200,60184002,eval,turn the sink spout to the right
+r19_s4_2,19,CoffeeSetupMug,4,none,3194200,60194002,eval,pick the mug from the counter and place it under the coffee machine dispenser
+r20_s4_2,20,CoffeeServeMug,4,none,3204200,60204002,eval,pick the mug from under the coffee machine dispenser and place it on the counter
+r21_s4_2,21,CoffeePressButton,4,none,3214200,60214002,eval,press the button on the coffee machine to serve coffee
+r22_s4_2,22,TurnOnMicrowave,4,none,3224200,60224002,eval,press the start button on the microwave
+r23_s4_2,23,TurnOffMicrowave,4,none,3234200,60234002,eval,press the stop button on the microwave
