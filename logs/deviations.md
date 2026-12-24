@@ -538,3 +538,20 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Our probe with a held-out alarm level: coverage 0.865, detection 0.224 (arXiv version 1, in-sample level: 0.68 and 0.59). Version 1 overstated both
   its false alarms and the failures it catches. The sentence 'the probe catches somewhat more' and the unmet goal C2 rest on the flawed level.
   Version 2 corrects both; C2 stays reported as failed in the form in which it was fixed, with the corrected numbers next to it.
+
+## 2026-12-24 14:10 — second suite (LIBERO-Goal), our own analyses; published detectors still running, no number of them seen
+
+- Outputs: paper/data/goal_registered.txt, paper/data/goal.txt. T = 6, 200 evaluation episodes, 5 settings.
+- C1 FAILS over all settings because of one signal, the feature probe P. Mean AUROC: WAM-Guard 0.840, P 0.838, V 0.757, V2 0.754, I 0.644.
+  Differences: V +0.082 [+0.032, +0.130], V2 +0.085 [+0.039, +0.134], I +0.195 [+0.136, +0.260], P +0.001 [-0.037, +0.040].
+  By the rule, 'better than the strongest single monitor' is not claimed in general and the paper names P.
+- C3 fails: at 10% false alarms WAM-Guard detects 0.48, P 0.58, V2 0.36, I 0.34, V 0.26 (WAM-Guard - P: -0.091 [-0.255, +0.088]).
+- C2 fails: at the inherited alarm levels WAM-Guard is the most cautious monitor (coverage 0.95 to 0.99) and detects less than V2, I and P
+  (P: -0.235 [-0.327, -0.143]).
+- Registered readout: v1 S1 holds (+0.091 [+0.046, +0.141] over V2), S2 holds, S3 fails; caching: threshold transfers, detection does not hold.
+  H1 holds in all 8 cells; H2a holds; H2b holds for M-R, fails for M-P; H2c holds; H4 fails (3 changed cells flagged, 1 not flagged).
+- Mechanism: 6 of 12 predictions hold (M2, M3b and M4 without P, in both groups). M1, M3a and M4 without I fail in both; M1 (V2 and P: +0.53 and +0.43 among successes).
+- Success on the evaluation episodes: 1 step +1.5 [-1.5, +5.0], caching -4.0 [-9.0, +0.5], 128 px -4.5 [-10.0, +1.0], 48 px -14.0 [-20.0, -7.5].
+- The best single signal changes with the task suite: value rise on LIBERO-Long (P is the weakest there, 0.658), P on LIBERO-Goal (0.838).
+  WAM-Guard is first or level with the first on both. Averages across the two suites (P 0.748, V2 0.740, WAM-Guard 0.817) were computed
+  after these results were seen; they were not planned and must be labelled so wherever they are used.

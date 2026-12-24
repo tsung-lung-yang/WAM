@@ -1,0 +1,91 @@
+episodes: A0 300/300, 1 step 300/300, caching 300/300, 128 px 300/300, 48 px 300/300
+prereg/no_monitor_v2.md: committed 7752b20 2026-12-23T07:46:54+08:00
+T = 6; probe fitted on 100 A0 fit rollouts (34 failures); usable episodes: fit 100, eval 200 (of 300; dropped 0 with a missing score)
+
+Success on the eval split (descriptive on this suite)
+   A0      0.695
+   1 step  0.710  gap +1.5 [-1.5, +5.0]  lost 4 gained 7
+   caching 0.655  gap -4.0 [-9.0, +0.5]  lost 16 gained 8
+   128 px  0.650  gap -4.5 [-10.0, +1.0]  lost 20 gained 11
+   48 px   0.555  gap -14.0 [-20.0, -7.5]  lost 37 gained 9
+
+H1 / H2 / H4 (eval split; flag from the fit-split episodes, no outcomes used)
+           signal  cov A0   here        difference [95% CI]  det A0   here  changed   alarm A0 -> here  flag
+   1 step  M-V      0.928  0.923   -0.006 [-0.032, +0.017]    0.246  0.276        .     0.100 -> 0.120     .
+   1 step  M-V2     0.942  0.937   -0.006 [-0.029, +0.016]    0.361  0.328        .     0.140 -> 0.190     .
+   1 step  M-I      0.950  0.915   -0.034 [-0.072, -0.000]    0.361  0.345        .     0.150 -> 0.170     .
+   1 step  M-P      0.950  0.951   +0.001 [-0.026, +0.029]    0.443  0.362        .     0.190 -> 0.180     .
+   1 step  M-A      0.914  1.000   +0.086 [+0.042, +0.137]    0.164  0.000      YES     0.090 -> 0.000  FLAG
+   1 step  M-R      0.935  0.930   -0.006 [-0.021, +0.003]    0.279  0.293        .     0.130 -> 0.110     .
+   caching M-V      0.928  0.916   -0.012 [-0.054, +0.029]    0.246  0.203        .     0.100 -> 0.080     .
+   caching M-V2     0.942  0.901   -0.042 [-0.085, -0.002]    0.361  0.275        .     0.140 -> 0.150     .
+   caching M-I      0.950  0.924   -0.026 [-0.060, +0.003]    0.361  0.319        .     0.150 -> 0.190     .
+   caching M-P      0.950  0.939   -0.011 [-0.036, +0.013]    0.443  0.391        .     0.190 -> 0.180     .
+   caching M-A      0.914  0.931   +0.018 [-0.043, +0.078]    0.164  0.101        .     0.090 -> 0.130     .
+   caching M-R      0.935  0.939   +0.004 [-0.020, +0.028]    0.279  0.304        .     0.130 -> 0.130     .
+   128 px  M-V      0.928  0.931   +0.003 [-0.037, +0.044]    0.246  0.271        .     0.100 -> 0.140     .
+   128 px  M-V2     0.942  0.938   -0.004 [-0.053, +0.044]    0.361  0.286        .     0.140 -> 0.160     .
+   128 px  M-I      0.950  0.877   -0.073 [-0.124, -0.023]    0.361  0.343        .     0.150 -> 0.190     .
+   128 px  M-P      0.950  0.908   -0.042 [-0.083, -0.007]    0.443  0.600        .     0.190 -> 0.300  FLAG
+   128 px  M-A      0.914  0.915   +0.002 [-0.067, +0.069]    0.164  0.129        .     0.090 -> 0.170  FLAG
+   128 px  M-R      0.935  0.831   -0.104 [-0.162, -0.050]    0.279  0.471      YES     0.130 -> 0.260  FLAG
+   48 px   M-V      0.928  0.946   +0.018 [-0.034, +0.067]    0.246  0.213        .     0.100 -> 0.120     .
+   48 px   M-V2     0.942  0.946   +0.003 [-0.049, +0.054]    0.361  0.303        .     0.140 -> 0.210     .
+   48 px   M-I      0.950  0.901   -0.049 [-0.097, -0.004]    0.361  0.371        .     0.150 -> 0.260  FLAG
+   48 px   M-P      0.950  0.865   -0.085 [-0.155, -0.014]    0.443  0.730        .     0.190 -> 0.370  FLAG
+   48 px   M-A      0.914  0.775   -0.139 [-0.228, -0.052]    0.164  0.191      YES     0.090 -> 0.140     .
+   48 px   M-R      0.935  0.604   -0.332 [-0.424, -0.241]    0.279  0.573      YES     0.130 -> 0.520  FLAG
+   H2c alarm rate of sample disagreement: A0 0.110, 1 step 0.000
+   H4 over 24 cells: changed and flagged 3 | changed, NOT flagged 1 | flagged, not changed 4
+
+Repair rule on flagged cells (descriptive): coverage/detection; ceiling = threshold re-fitted with labels of the fit-split episodes
+   1 step  M-A   A0 0.91/0.16 | before 1.00/0.00 | after 0.98/0.21 | ceiling 0.94/0.26
+   128 px  M-P   A0 0.95/0.44 | before 0.91/0.60 | after 0.96/0.29 | ceiling 0.93/0.51
+   128 px  M-A   A0 0.91/0.16 | before 0.92/0.13 | after 0.96/0.07 | ceiling 0.97/0.04
+   128 px  M-R   A0 0.94/0.28 | before 0.83/0.47 | after 0.92/0.24 | ceiling 0.93/0.23
+   48 px   M-I   A0 0.95/0.36 | before 0.90/0.37 | after 0.98/0.28 | ceiling 0.95/0.34
+   48 px   M-P   A0 0.95/0.44 | before 0.86/0.73 | after 1.00/0.07 | ceiling 0.97/0.31
+   48 px   M-R   A0 0.94/0.28 | before 0.60/0.57 | after 0.92/0.18 | ceiling 0.92/0.17
+
+Combined monitors against the value readout M-V2: AUROC  coverage/detection
+                          M-V2                 v1   probe flagged
+   A0         0.799  0.94/0.36   0.891  0.96/0.31   no
+   1 step     0.794  0.94/0.33   0.877  0.95/0.29   no
+   caching    0.746  0.90/0.28   0.847  0.94/0.25   no
+   128 px     0.737  0.94/0.29   0.830  0.96/0.26   yes
+   48 px      0.730  0.95/0.30   0.814  0.99/0.35   yes
+   v1 S1 mean AUROC gain over M-V2: +0.091 [+0.046, +0.141]
+   v1 S2 1 step  coverage difference to A0 -0.013 [-0.042, +0.014]
+   v1 S2 caching coverage difference to A0 -0.025 [-0.059, +0.005]
+   v1 S2 128 px  coverage difference to A0 -0.002 [-0.036, +0.029]
+   v1 S2 48 px   coverage difference to A0 +0.027 [-0.010, +0.063]
+
+Baselines: AUROC per setting (single signals unrepaired)
+                A0   1 step  caching   128 px    48 px     mean
+   M-V       0.816    0.818    0.769    0.769    0.747    0.784
+   M-V2      0.799    0.794    0.746    0.737    0.730    0.761
+   M-I       0.655    0.646    0.631    0.609    0.645    0.637
+   M-P       0.887    0.869    0.860    0.872    0.840    0.866
+   M-A       0.720    0.717    0.629    0.697    0.644    0.681
+   M-R       0.685    0.682    0.648    0.638    0.629    0.656
+   v1        0.891    0.877    0.847    0.830    0.814    0.852
+
+VERDICTS (rules in prereg/CONFIRMATION.md)
+   HOLDS  H1 M-V 1 step interval inside +-0.10
+   HOLDS  H1 M-V2 1 step interval inside +-0.10
+   HOLDS  H1 M-V caching interval inside +-0.10
+   HOLDS  H1 M-V2 caching interval inside +-0.10
+   HOLDS  H1 M-V 128 px interval inside +-0.10
+   HOLDS  H1 M-V2 128 px interval inside +-0.10
+   HOLDS  H1 M-V 48 px interval inside +-0.10
+   HOLDS  H1 M-V2 48 px interval inside +-0.10
+   HOLDS  H2a 128 px probe coverage lower
+   fails  H2b 48 px M-P lower by >= 0.15
+   HOLDS  H2b 48 px M-R lower by >= 0.15
+   HOLDS  H2c 1 step disagreement alarm rate below half of A0's
+   fails  H4 no changed cell left unflagged
+   HOLDS  v1 S1 AUROC above the value readout
+   HOLDS  v1 S2 threshold transfers in 1 step, 128 px and 48 px
+   fails  v1 S3 detects at least as much as M-V2, coverage at most 0.05 lower, 1 step, 128 px and 48 px
+   HOLDS  v1 caching: threshold transfers (S2 band)
+   fails  v1 caching: detects at least as much as M-V2, coverage at most 0.05 lower
