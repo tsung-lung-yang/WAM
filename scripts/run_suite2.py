@@ -13,6 +13,7 @@ Stage 2  300 episodes per setting on prereg/suite2_manifest.csv, two samples per
     python scripts/run_suite2.py --status
     python scripts/run_suite2.py --dry-run
     python scripts/run_suite2.py --fake     # control-flow test without a GPU
+    python scripts/run_suite2.py --suite object | spatial   # later suites, same procedure; rules: prereg/NEW_SUITES.md
 """
 import argparse
 import csv
@@ -30,16 +31,19 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--status", action="store_true")
 ap.add_argument("--dry-run", action="store_true")
 ap.add_argument("--fake", action="store_true")
+ap.add_argument("--suite", choices=("goal", "object", "spatial"), default="goal")
 ap.add_argument("--fake-curve", default="0.98,4.0", help="--fake only: success = a - b * shift")
 args = ap.parse_args()
 
 CFG = json.loads((REPO / "prereg" / "config.json").read_text())
-SUITE, TAG = "libero_goal", "goal" + ("_fake" if args.fake else "")
+SUITE, TAG = f"libero_{args.suite}", args.suite + ("_fake" if args.fake else "")
+FILE = "suite2" if args.suite == "goal" else args.suite
+RULES = "CONFIRMATION.md" if args.suite == "goal" else "NEW_SUITES.md"
 RUNS = Path(os.path.expanduser("~/wam-accel-work/runs"))
 COSMOS = Path(os.path.expanduser("~/wam-accel-work/cosmos-policy"))
-MANIFEST, CALIB = REPO / "prereg" / "suite2_manifest.csv", REPO / "prereg" / "suite2_calib_manifest.csv"
+MANIFEST, CALIB = REPO / "prereg" / f"{FILE}_manifest.csv", REPO / "prereg" / f"{FILE}_calib_manifest.csv"
 N, N_CAL = sum(1 for _ in csv.DictReader(open(MANIFEST))), sum(1 for _ in csv.DictReader(open(CALIB)))
-DECISIONS = (RUNS if args.fake else REPO / "logs") / f"suite2_decisions{'_fake' if args.fake else ''}.md"
+DECISIONS = (RUNS if args.fake else REPO / "logs") / f"{FILE}_decisions{'_fake' if args.fake else ''}.md"
 STATE = RUNS / f"{TAG}_state.json"
 BAND, TARGET, WIDE, LIMITS, MAX_TRIES, SANITY = (0.50, 0.75), 0.625, (0.35, 0.85), (0.03, 0.45), 6, 0.80
 MAIN = [("A0", "A0", [], "baseline"),
@@ -50,7 +54,7 @@ MAIN = [("A0", "A0", [], "baseline"),
 
 
 def log(msg):
-    print(f"[suite2 {time.strftime('%m-%d %H:%M')}] {msg}", flush=True)
+    print(f"[{FILE} {time.strftime('%m-%d %H:%M')}] {msg}", flush=True)
 
 
 def decide(stage, rule, outcome):
@@ -58,7 +62,7 @@ def decide(stage, rule, outcome):
     new = not DECISIONS.exists()
     with open(DECISIONS, "a") as f:
         if new:
-            f.write("# Second suite: automatic decisions\n\n| time | stage | rule (fixed in prereg/CONFIRMATION.md) | outcome |\n|---|---|---|---|\n")
+            f.write(f"# {SUITE}: automatic decisions\n\n| time | stage | rule (fixed in prereg/{RULES}) | outcome |\n|---|---|---|---|\n")
         f.write(f"| {time.strftime('%Y-%m-%d %H:%M')} | {stage} | {rule} | {outcome} |\n")
     log(f"DECISION {stage}: {rule} -> {outcome}")
 
@@ -185,6 +189,12 @@ def status():
 def main():
     if args.status:
         return status()
+    if args.suite != "goal" and not (args.fake or args.dry_run):
+        g = lambda *a: subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
+        f = "prereg/NEW_SUITES.md"
+        if "Status: FIXED" not in (REPO / f).read_text() or not g("log", "-1", "--format=%h", "--", f) or g("status", "--porcelain", "--", f):
+            log(f"STOP: {f} is still a draft or not committed. The rules come before the first episode.")
+            sys.exit(4)
     lvl = reset_level()
     fix = ["--reset-fix", str(lvl)]
     log(f"suite {SUITE}: {N} episodes per setting, {N_CAL} calibration episodes, reset fix level {lvl}")
@@ -196,7 +206,7 @@ def main():
         r = load(name)
         decide(name, f"{N} episodes (no stopping rule)", f"{label}: success {success(name):.3f}, "
                f"{np.mean([x.get('episode_seconds', 0) for x in r]):.0f} s/episode")
-    log("second suite done: the GPU is idle from here")
+    log(f"{SUITE} done")
 
 
 if __name__ == "__main__":

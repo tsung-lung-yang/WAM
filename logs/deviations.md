@@ -555,3 +555,10 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - The best single signal changes with the task suite: value rise on LIBERO-Long (P is the weakest there, 0.658), P on LIBERO-Goal (0.838).
   WAM-Guard is first or level with the first on both. Averages across the two suites (P 0.748, V2 0.740, WAM-Guard 0.817) were computed
   after these results were seen; they were not planned and must be labelled so wherever they are used.
+
+## 2026-12-24 14:30 — two more suites prepared (LIBERO-Object, LIBERO-Spatial); rules still a draft, no episode run
+
+- Draft rules: prereg/NEW_SUITES.md. The runner refuses to start while the file says DRAFT. Reason for the suites: which single signal is best changed
+  between LIBERO-Long and LIBERO-Goal; that WAM-Guard is the reliable choice across tasks is so far an observation made after the results.
+- scripts/run_suite2.py, clean_analysis.py and baselines.py accept the new suites; baselines.py also saves its bootstrap draws. The printed output for the
+  existing sets is identical before and after (checked on synthetic data). The published-detector run on LIBERO-Goal started at 14:10 with the version of Step 87.

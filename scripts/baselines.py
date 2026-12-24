@@ -38,7 +38,7 @@ except ImportError:
 import numpy as np  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--set", choices=("explore", "conf", "goal"), required=True)
+ap.add_argument("--set", choices=("explore", "conf", "goal", "object", "spatial"), required=True)
 ap.add_argument("--all200", action="store_true")
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--boot", type=int, default=2000)
@@ -275,7 +275,7 @@ print(f"scored {len(SETS)} settings", file=sys.stderr, flush=True)
 stat, ALL = G["stat"], np.arange(len(E))
 SHOW = ("v1", *B_, "M-P")
 print({"explore": "EXPLORATION RUNS: WAM-Guard was designed here, so its numbers are optimistic.", "conf": "CONFIRMATION RUNS",
-       "goal": "SECOND SUITE"}[A.set] + (" (secondary: all 200 episodes)" if A.all200 else ""))
+       "goal": "SECOND SUITE", "object": "LIBERO-OBJECT", "spatial": "LIBERO-SPATIAL"}[A.set] + (" (secondary: all 200 episodes)" if A.all200 else ""))
 print("alarm levels of the trained detectors and of our probe come from episodes they were not trained on (5 folds)")
 print(f"T = {T}; {len(fit)} labelled A0 fit episodes ({ok.sum()} successes); {len(E)} evaluation episodes, only those still running\n")
 P = {(n, m): stat(R, n, m, ALL) for n in SETS for m in SHOW}
@@ -305,3 +305,14 @@ for name, ss in (("all settings", SETS), ("efficient methods", [n for n in SETS 
 print("\nRules B1 and B2" + (" (exploration: not a test)" if A.set == "explore" else ""))
 for k, v in verdict.items():
     print(f"   {'HOLDS' if v else 'fails':<6} {k}")
+# everything a comparison over several suites needs (scripts/new_suites_analysis.py); nothing printed above depends on it
+keep = ("v1", "M-V", "M-V2", "M-I", "M-P", *PRIMARY)
+for n in SETS:
+    for m in keep:
+        if (n, m) not in P:
+            P[(n, m)] = stat(R, n, m, ALL)
+            Q[(n, m)] = np.array([stat(R, n, m, k) for k in idx])
+out = G["RM"].RUNS / f"draws_{A.set}{'_all200' * A.all200}{'_fake' * A.fake}.npz"
+np.savez(out, settings=np.array(SETS), monitors=np.array(keep), point=np.array([[P[(n, m)] for m in keep] for n in SETS]),
+         boot=np.array([[Q[(n, m)] for m in keep] for n in SETS]))
+print(f"\nsaved {out}", file=sys.stderr)
