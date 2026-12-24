@@ -582,3 +582,9 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Observation, not a test: the lead over SAFE is larger on LIBERO-Long (T = 16) than on LIBERO-Goal (T = 6). Task length is one explanation. Another is that
   on LIBERO-Long the detectors were fitted on an earlier batch of runs, on LIBERO-Goal on the same batch. Within a suite the harder settings do not show
   a larger lead. LIBERO-Object and LIBERO-Spatial have shorter step limits than LIBERO-Goal, so they cannot support the length explanation.
+
+## 2026-12-24 15:01 — RoboCasa prepared: installation and a 15-episode trial only
+
+- Purpose: a second set of long episodes (step limits mostly 500, as LIBERO-Long). scripts/robocasa_install.sh uses its own code copy and environment;
+  scripts/robocasa_trial.sh waits for the verdicts of the two LIBERO suites. The trial answers whether it runs in 12 GB, how long an episode takes and how
+  often it succeeds; no monitor number. Rules, settings and episode counts are fixed after the trial and before any other RoboCasa episode.
