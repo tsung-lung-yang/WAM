@@ -598,3 +598,5 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - 'Better than published detectors on long tasks' is therefore not supported against SAFE-LSTM and is not written.
 - WAM-Guard's label-free realignment uses 100 of these 200 episodes, without outcomes.
 - RoboCasa: installation stopped itself (20 GB free on the Windows drive). Nothing was downloaded.
+
+- 2026-12-24 16:10: RoboCasa installation and trial queued again after disk space was freed; the decision about RoboCasa runs waits for the verdicts of the two LIBERO suites.

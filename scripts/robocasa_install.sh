@@ -12,9 +12,12 @@ say() { echo "[robocasa $(date '+%m-%d %H:%M')] $*"; }
 trap 'say "FAILED in line $LINENO. The LIBERO runs are not affected. Send this log."' ERR
 free_gb() { df -BG --output=avail "$1" | tail -1 | tr -dc 0-9; }
 
-C=$(free_gb /mnt/c 2>/dev/null || echo 999); L=$(free_gb "$HOME")
-say "free space: Linux $L GB, Windows drive C: $C GB (the Linux disk is a file on a Windows drive, so both matter)"
-if [ "$C" -lt 50 ] || [ "$L" -lt 50 ]; then say "STOP: at least 50 GB free are needed"; exit 5; fi
+# The Linux disk is a file on C:. New data first reuses blocks freed inside that file, and only then makes the file grow on C:.
+C=$(free_gb /mnt/c 2>/dev/null || echo 999); L=$(free_gb "$HOME"); USED=$(df -BG --output=used "$HOME" | tail -1 | tr -dc 0-9)
+V=$(stat -c %s /mnt/c/Users/*/AppData/Local/wsl/*/ext4.vhdx /mnt/c/Users/*/AppData/Local/Packages/*/LocalState/ext4.vhdx 2>/dev/null | sort -n | tail -1 || true)
+REUSE=$(( ${V:-0} / 1073741824 - USED )); [ "$REUSE" -gt 0 ] || REUSE=0
+say "free space: Linux $L GB; C: $C GB; reusable inside the Linux disk file about $REUSE GB"
+if [ "$L" -lt 50 ] || [ "$C" -lt 10 ] || [ $((C + REUSE)) -lt 70 ]; then say "STOP: not enough space (needed: Linux 50 GB, C: 10 GB, C: plus reusable 70 GB)"; exit 5; fi
 
 step() { local n=$1; shift; if [ -f "$MARK/$n" ]; then say "$n: done before"; else say "$n: start"; "$@"; mkdir -p "$MARK"; touch "$MARK/$n"; say "$n: ok"; fi; }
 RUN=(uv run --extra cu128 --group robocasa --python 3.10)
