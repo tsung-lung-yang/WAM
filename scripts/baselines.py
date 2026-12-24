@@ -38,14 +38,14 @@ except ImportError:
 import numpy as np  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--set", choices=("explore", "conf", "goal", "object", "spatial"), required=True)
+ap.add_argument("--set", choices=("explore", "conf", "goal", "object", "spatial", "robocasa"), required=True)
 ap.add_argument("--all200", action="store_true")
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--epochs", type=int, default=1000)
 A = ap.parse_args()
 torch.set_num_threads(min(6, os.cpu_count() or 1))
-PRIMARY, SECONDARY = ("safe_mlp", "safe_lstm", "maha", "future"), ("fiper_like",)
+PRIMARY, SECONDARY = ("safe_mlp", "safe_lstm", "maha", "future"), () if A.set == "robocasa" else ("fiper_like",)
 NAME = dict(v1="WAM-Guard", safe_mlp="SAFE-MLP", safe_lstm="SAFE-LSTM", maha="Mahalanobis", future="Future match", fiper_like="FIPER-like", **{"M-P": "(our probe)"})
 
 if not A.fake:
@@ -73,7 +73,8 @@ def extra(d, rows, have):
             continue
         z = np.load(d / "arrays" / f"{r['rollout_id']}__{r['setting']}.npz")
         P, O = np.asarray(z["pred_latent"], np.float32), np.asarray(z["obs_latent"], np.float32)
-        q["mis"] = np.mean((P[:-1] - O[1:]) ** 2, axis=tuple(range(1, P.ndim))) if len(P) > 1 else np.zeros(0)  # imagined vs real next view
+        g = q["lag"] = int(r.get("future_lag", 1))  # the imagined view is seen this many queries later (LIBERO 1, RoboCasa 2)
+        q["mis"] = np.mean((P[:-g] - O[g:]) ** 2, axis=tuple(range(1, P.ndim))) if len(P) > g else np.zeros(0)  # imagined vs real view
         q["spread"] = np.asarray(r["chunk_action_var"], float)
 
 
@@ -202,7 +203,7 @@ def maha(src):
 
 def future(qs):
     """1 - mean consistency exp(-0.1 * MSE) over the transitions seen so far"""
-    return np.array([1 - np.exp(-0.1 * q["mis"][:T - 1]).mean() for q in qs])
+    return np.array([1 - np.exp(-0.1 * q["mis"][:T - q["lag"]]).mean() for q in qs])
 
 
 def rnd():
@@ -231,14 +232,16 @@ def rnd():
 
 
 det = {"safe_mlp": safe(Mlp, "SAFE-MLP"), "safe_lstm": safe(Lstm, "SAFE-LSTM"), "maha": maha(fit), "future": future}
-print("training the secondary detector, a few minutes without output", file=sys.stderr, flush=True)
-r_, spread = rnd(), lambda qs: np.array([q["spread"][:T].sum() for q in qs])
+if SECONDARY:  # needs a second action sample per query, which the RoboCasa runs do not store
+    print("training the secondary detector, a few minutes without output", file=sys.stderr, flush=True)
+r_, spread = rnd() if SECONDARY else (lambda qs: np.zeros(len(qs))), lambda qs: np.array([q["spread"][:T].sum() for q in qs])
 on_fit = [q for q in fit if q["n"] >= T]
 good = [q for q in on_fit if q["ok"]]
-ref = (np.sort(r_(good)), np.sort(spread(good)))
+ref = (np.sort(r_(good)), np.sort(spread(good))) if SECONDARY else None
 cdf = lambda s, v: np.searchsorted(s, v, side="right") / len(s) + 1e-6 * np.argsort(np.argsort(v)) / max(len(v), 1)
 # both must be high: the smaller of the two ranks among successful A0 episodes
-det["fiper_like"] = lambda qs: np.minimum(cdf(ref[0], r_(qs)), cdf(ref[1], spread(qs))) if qs else np.zeros(0)
+if SECONDARY:
+    det["fiper_like"] = lambda qs: np.minimum(cdf(ref[0], r_(qs)), cdf(ref[1], spread(qs))) if qs else np.zeros(0)
 B_ = PRIMARY + SECONDARY
 for n in SETS:
     s = R["S"][n]
@@ -266,7 +269,9 @@ def probe(src):
 
 tau = {"safe_mlp": M.conformal_threshold(held_out(HELD["SAFE-MLP"]), 0.90), "safe_lstm": M.conformal_threshold(held_out(HELD["SAFE-LSTM"]), 0.90),
        "maha": M.conformal_threshold(held_out(maha), 0.90), "M-P": M.conformal_threshold(held_out(probe), 0.90),
-       "future": M.conformal_threshold(future(good), 0.90), "fiper_like": M.conformal_threshold(det["fiper_like"](good), 0.90)}
+       "future": M.conformal_threshold(future(good), 0.90)}
+if SECONDARY:
+    tau["fiper_like"] = M.conformal_threshold(det["fiper_like"](good), 0.90)
 for n in SETS:
     R["TH"][n].update(tau)
 print(f"scored {len(SETS)} settings", file=sys.stderr, flush=True)
@@ -275,7 +280,7 @@ print(f"scored {len(SETS)} settings", file=sys.stderr, flush=True)
 stat, ALL = G["stat"], np.arange(len(E))
 SHOW = ("v1", *B_, "M-P")
 print({"explore": "EXPLORATION RUNS: WAM-Guard was designed here, so its numbers are optimistic.", "conf": "CONFIRMATION RUNS",
-       "goal": "SECOND SUITE", "object": "LIBERO-OBJECT", "spatial": "LIBERO-SPATIAL"}[A.set] + (" (secondary: all 200 episodes)" if A.all200 else ""))
+       "goal": "SECOND SUITE", "object": "LIBERO-OBJECT", "spatial": "LIBERO-SPATIAL", "robocasa": "ROBOCASA"}[A.set] + (" (secondary: all 200 episodes)" if A.all200 else ""))
 print("alarm levels of the trained detectors and of our probe come from episodes they were not trained on (5 folds)")
 print(f"T = {T}; {len(fit)} labelled A0 fit episodes ({ok.sum()} successes); {len(E)} evaluation episodes, only those still running\n")
 P = {(n, m): stat(R, n, m, ALL) for n in SETS for m in SHOW}

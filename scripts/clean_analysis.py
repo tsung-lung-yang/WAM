@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--set", choices=("explore", "conf", "goal", "object", "spatial"), required=True)
+ap.add_argument("--set", choices=("explore", "conf", "goal", "object", "spatial", "robocasa"), required=True)
 ap.add_argument("--fake", action="store_true")
 ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--all200", action="store_true", help="--set conf only: evaluate on all 200 episodes")
@@ -56,7 +56,7 @@ F_ = "_fake" if A.fake else ""
 LABEL = {"A0": "A0", "A1_1step": "1 step", "A1_3step": "3 steps", "A7_c21s24": "caching", "A2_5bit": "5 bit",
          "A5_res128": "128 px", "A5_res48": "48 px", "A0n": "A0 noise 2"}
 EFF = ("A1_1step", "A1_3step", "A7_c21s24", "A2_5bit")
-NEW = ("goal", "object", "spatial")  # suites after the first: everything is re-fitted on their own A0 fit split
+NEW = ("goal", "object", "spatial", "robocasa")  # suites after the first: everything is re-fitted on their own A0 fit split
 SETS = {"explore": ["A0", "A1_1step", "A1_3step", "A7_c21s24", "A2_5bit", "A5_res128", "A5_res48"],
         "conf": ["A0", "A0n", "A1_1step", "A7_c21s24", "A2_5bit", "A5_res128", "A5_res48"],
         **{k: ["A0", "A1_1step", "A7_c21s24", "A5_res128", "A5_res48"] for k in NEW}}[A.set]
@@ -97,7 +97,7 @@ def slim(d, rows):
 
 # ------------------------------------------------------------------------------------------------- data and refusals
 tag = {"explore": RM.TAG, "conf": "conf" + F_, **{k: k + F_ for k in NEW}}[A.set]
-man = read("manifest.csv" if A.set == "explore" or A.fake else {"conf": "confirm_manifest.csv", "goal": "suite2_manifest.csv", "object": "object_manifest.csv", "spatial": "spatial_manifest.csv"}[A.set])
+man = read("manifest.csv" if A.set == "explore" or A.fake else {"conf": "confirm_manifest.csv", "goal": "suite2_manifest.csv", "object": "object_manifest.csv", "spatial": "spatial_manifest.csv", "robocasa": "robocasa_manifest.csv"}[A.set])
 if A.set == "conf":
     if A.fake:
         man = man[:200]
@@ -142,7 +142,8 @@ E = np.array(E)
 print({"explore": "EXPLORATION RUNS: the signals were chosen here, so these numbers are optimistic.",
        "conf": "CONFIRMATION RUNS, clean comparison (added 12/22, not part of the 12/21 registration).",
        "goal": "SECOND SUITE, clean comparison (rules fixed 12/22, before any episode of it).",
-       "object": "LIBERO-OBJECT, clean comparison.", "spatial": "LIBERO-SPATIAL, clean comparison."}[A.set])
+       "object": "LIBERO-OBJECT, clean comparison.", "spatial": "LIBERO-SPATIAL, clean comparison.",
+       "robocasa": "ROBOCASA, clean comparison."}[A.set])
 if A.peek:
     print("EARLY LOOK on the 100 label-free episodes, finished settings only. The 100 evaluation episodes were not loaded. NOT a test.")
 if A.all200:
