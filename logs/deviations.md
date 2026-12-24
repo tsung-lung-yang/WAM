@@ -600,3 +600,11 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - RoboCasa: installation stopped itself (20 GB free on the Windows drive). Nothing was downloaded.
 
 - 2026-12-24 16:10: RoboCasa installation and trial queued again after disk space was freed; the decision about RoboCasa runs waits for the verdicts of the two LIBERO suites.
+
+## 2026-12-24 16:50 — recorder and episode list for RoboCasa written; still no decision to run it
+
+- runner/rollout_robocasa.py records what runner/rollout.py records. Two differences follow from the model: the imagined view is two queries ahead (32 predicted,
+  16 executed actions), and there are three cameras. runner/rollout.py is unchanged.
+- scripts/make_robocasa_manifest.py: 360 episodes, 24 tasks x 5 scenes x (1 fit, 2 evaluation). A seed is passed over only if its instruction has no stored
+  text embedding, the task is solved before the start, or the scene cannot be built. Tested with stand-ins only; the real simulator is not available there.
+- An episode that ends with a program error is not recorded and is tried again (the LIBERO recorder stores it with error = true).
