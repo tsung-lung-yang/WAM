@@ -1,5 +1,7 @@
 # WAM — 加速藏住了什麼？(WAM 快速先驗)
 
+**Status 2026-12-25: runs are paused. How to continue: [RESUME.md](RESUME.md).**
+
 內部專案，不對外公開。完整計畫見 `docs/plan.md`。
 
 一週、一張 12 GB 顯示卡、只做推論：同一個 WAM checkpoint 加速後，成功率看似不變時，

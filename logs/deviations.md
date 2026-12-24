@@ -608,3 +608,12 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - scripts/make_robocasa_manifest.py: 360 episodes, 24 tasks x 5 scenes x (1 fit, 2 evaluation). A seed is passed over only if its instruction has no stored
   text embedding, the task is solved before the start, or the scene cannot be built. Tested with stand-ins only; the real simulator is not available there.
 - An episode that ends with a program error is not recorded and is tried again (the LIBERO recorder stores it with error = true).
+
+## 2026-12-25 07:50 — all runs paused
+
+- Reason: another project needs the GPU. It is not a stopping rule: no monitor number of LIBERO-Object has been computed. Known at the pause: success rates only
+  (A0 0.717, 1 step 0.743, both 300 episodes; caching in progress).
+- The remaining episodes run later with unchanged code and rules (RESUME.md, scripts/resume.sh). If they are never finished, the paper says so.
+- On 2026-12-24 at about 20:00 all runs had stopped once because every WSL window was closed; they were continued at 20:25 at episode 79 of A0. No episode was lost
+  or repeated in the records.
+- The analysis scripts accept a set 'robocasa'. Their output for the existing sets is identical before and after (synthetic data).
