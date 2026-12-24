@@ -588,3 +588,13 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - Purpose: a second set of long episodes (step limits mostly 500, as LIBERO-Long). scripts/robocasa_install.sh uses its own code copy and environment;
   scripts/robocasa_trial.sh waits for the verdicts of the two LIBERO suites. The trial answers whether it runs in 12 GB, how long an episode takes and how
   often it succeeds; no monitor number. Rules, settings and episode counts are fixed after the trial and before any other RoboCasa episode.
+
+## 2026-12-24 15:36 — published detectors on all 200 LIBERO-Long confirmation episodes (secondary, announced as Step 91)
+
+- Output: paper/data/baselines_conf200.txt. Mean AUROC: WAM-Guard 0.827, SAFE-LSTM 0.792, SAFE-MLP 0.745, our probe 0.706, Mahalanobis 0.659, Future match 0.634.
+  Differences: SAFE-LSTM +0.035 [-0.017, +0.089], SAFE-MLP +0.082 [+0.026, +0.147], Mahalanobis +0.168 [+0.099, +0.240], Future match +0.194 [+0.120, +0.270].
+- B1 fails here too, only because of SAFE-LSTM; the difference is half of that on the 100 evaluation episodes. B2 fails, only because of SAFE-LSTM:
+  0.609 of failures caught at 10% false alarms against 0.439 (SAFE-MLP) and 0.434 (SAFE-LSTM, difference +0.175 [-0.014, +0.272]).
+- 'Better than published detectors on long tasks' is therefore not supported against SAFE-LSTM and is not written.
+- WAM-Guard's label-free realignment uses 100 of these 200 episodes, without outcomes.
+- RoboCasa: installation stopped itself (20 GB free on the Windows drive). Nothing was downloaded.
