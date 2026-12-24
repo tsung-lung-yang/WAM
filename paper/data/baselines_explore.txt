@@ -1,0 +1,69 @@
+SAFE input: 256 of 2048 directions keep 98.1% of the feature variance
+SAFE-MLP: cross-validated AUROC 0.767 at learning rate 0.0003, penalty 0.001
+SAFE-LSTM: cross-validated AUROC 0.687 at learning rate 0.001, penalty 0.001
+scored 7 settings
+EXPLORATION RUNS: WAM-Guard was designed here, so its numbers are optimistic.
+T = 16; 100 labelled A0 fit episodes (63 successes); 200 evaluation episodes, only those still running
+
+AUROC
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like
+   A0                 0.915        0.731        0.777        0.698        0.614        0.726
+   1 step             0.859        0.683        0.733        0.674        0.637        0.692
+   3 steps            0.858        0.738        0.768        0.726        0.574        0.681
+   caching            0.838        0.731        0.751        0.711        0.611        0.685
+   5 bit              0.835        0.769        0.821        0.639        0.700        0.645
+   128 px             0.852        0.740        0.794        0.668        0.653        0.662
+   48 px              0.875        0.688        0.716        0.656        0.524        0.659
+   mean               0.862        0.726        0.766        0.682        0.616        0.679
+
+failures caught at 10% false alarms
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like
+   A0                 0.757        0.471        0.443        0.300        0.229        0.471
+   1 step             0.696        0.367        0.329        0.253        0.139        0.215
+   3 steps            0.680        0.480        0.333        0.467        0.173        0.440
+   caching            0.600        0.400        0.480        0.360        0.227        0.307
+   5 bit              0.693        0.523        0.443        0.364        0.386        0.318
+   128 px             0.711        0.474        0.526        0.434        0.224        0.342
+   48 px              0.680        0.380        0.410        0.250        0.220        0.430
+   mean               0.688        0.442        0.424        0.347        0.228        0.361
+
+failures caught at the inherited alarm level
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like
+   A0                 0.686        0.914        0.829        1.000        0.257        0.529
+   1 step             0.557        0.987        0.696        1.000        0.253        0.000
+   3 steps            0.533        0.960        0.827        1.000        0.240        0.480
+   caching            0.600        0.920        0.707        1.000        0.200        0.213
+   5 bit              0.670        1.000        0.761        1.000        0.261        0.091
+   128 px             0.579        0.895        0.737        1.000        0.342        0.566
+   48 px              0.640        0.670        0.410        1.000        0.330        0.700
+   mean               0.609        0.907        0.709        1.000        0.269        0.368
+
+coverage at the inherited alarm level (intended 0.90)
+                  WAM-Guard     SAFE-MLP    SAFE-LSTM  Mahalanobis Future match   FIPER-like
+   A0                 0.932        0.203        0.568        0.000        0.878        0.824
+   1 step             0.923        0.062        0.646        0.000        0.862        1.000
+   3 steps            0.985        0.209        0.597        0.000        0.881        0.881
+   caching            0.895        0.250        0.658        0.000        0.895        0.921
+   5 bit              0.930        0.028        0.761        0.000        0.944        1.000
+   128 px             0.969        0.369        0.692        0.000        0.862        0.646
+   48 px              0.968        0.619        0.889        0.000        0.714        0.460
+   mean               0.943        0.249        0.687        0.000        0.862        0.819
+
+mean over all settings: WAM-Guard minus each detector [95% CI]
+   SAFE-MLP      AUROC +0.136 [+0.071, +0.206]   at 10% false alarms +0.246 [+0.100, +0.375]
+   SAFE-LSTM     AUROC +0.096 [+0.038, +0.155]   at 10% false alarms +0.265 [+0.084, +0.416]
+   Mahalanobis   AUROC +0.180 [+0.109, +0.250]   at 10% false alarms +0.341 [+0.187, +0.445]
+   Future match  AUROC +0.245 [+0.171, +0.322]   at 10% false alarms +0.460 [+0.289, +0.564]
+   FIPER-like    AUROC +0.183 [+0.129, +0.241]   at 10% false alarms +0.328 [+0.218, +0.425]   (secondary: not the published method)
+mean over efficient methods: WAM-Guard minus each detector [95% CI]
+   SAFE-MLP      AUROC +0.118 [+0.045, +0.194]   at 10% false alarms +0.225 [+0.042, +0.373]
+   SAFE-LSTM     AUROC +0.079 [+0.009, +0.151]   at 10% false alarms +0.271 [+0.041, +0.450]
+   Mahalanobis   AUROC +0.160 [+0.073, +0.245]   at 10% false alarms +0.306 [+0.127, +0.446]
+   Future match  AUROC +0.217 [+0.130, +0.303]   at 10% false alarms +0.436 [+0.220, +0.563]
+   FIPER-like    AUROC +0.172 [+0.105, +0.237]   at 10% false alarms +0.347 [+0.191, +0.455]   (secondary: not the published method)
+
+Rules B1 and B2 (exploration: not a test)
+   HOLDS  B1 AUROC above every primary detector, all settings
+   HOLDS  B2 failures caught at 10% false alarms above every primary detector, all settings
+   HOLDS  B1 AUROC above every primary detector, efficient methods
+   HOLDS  B2 failures caught at 10% false alarms above every primary detector, efficient methods

@@ -528,3 +528,13 @@ below 10% for a large gain. Tested on synthetic runs only (degenerate, control f
 - The same flaw concerns arXiv version 1: the single probe's alarm level was set on its own training episodes, which makes its false alarms
   too high (32% in Fig. 3 and in 'Results at a glance'). AUROC and the comparison at 10% false alarms are not affected. Version 2 must use the
   held-out level or drop the row. (Noted for coverage on 12/22, not carried into the paper: my omission.)
+
+## 2026-12-24 09:30 — published detectors on the confirmation runs (100 evaluation episodes); second suite not analysed yet
+
+- Mean AUROC: WAM-Guard 0.795, SAFE-LSTM 0.720, SAFE-MLP 0.697, Future match 0.670, Mahalanobis 0.661. Differences: +0.075 [-0.016, +0.165],
+  +0.098 [+0.001, +0.198], +0.125 [+0.027, +0.225], +0.134 [+0.039, +0.235]. B1 FAILS because of SAFE-LSTM; B2 fails. For 128 px three detectors
+  (SAFE-MLP 0.780, SAFE-LSTM 0.765, Mahalanobis 0.754) are above WAM-Guard (0.735); for 1 step both SAFE versions are (0.774, 0.772 against 0.767).
+- 'Better than published detectors' can therefore only rest on the second suite, as the rules say. No detector or rule is changed.
+- Our probe with a held-out alarm level: coverage 0.865, detection 0.224 (arXiv version 1, in-sample level: 0.68 and 0.59). Version 1 overstated both
+  its false alarms and the failures it catches. The sentence 'the probe catches somewhat more' and the unmet goal C2 rest on the flawed level.
+  Version 2 corrects both; C2 stays reported as failed in the form in which it was fixed, with the corrected numbers next to it.
